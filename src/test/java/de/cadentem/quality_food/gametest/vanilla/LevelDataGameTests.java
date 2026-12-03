@@ -1,0 +1,94 @@
+package de.cadentem.quality_food.gametest.vanilla;
+
+import de.cadentem.quality_food.QualityFood;
+import de.cadentem.quality_food.capability.LevelData;
+import de.cadentem.quality_food.core.Quality;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import static de.cadentem.quality_food.gametest.TestUtils.EMPTY;
+import static de.cadentem.quality_food.gametest.TestUtils.check;
+
+/** The quality stored for block positions (see {@link LevelData} and {@link de.cadentem.quality_food.mixin.LevelMixin}) */
+@GameTestHolder(QualityFood.MODID)
+@PrefixGameTestTemplate(false)
+public class LevelDataGameTests {
+    private static final BlockPos BLOCK = new BlockPos(2, 1, 2);
+
+    /** Blocks which are not quality blocks themselves can still store quality (e.g. fruit leaves) - it has to be removed when they are replaced */
+    @GameTest(template = EMPTY)
+    public static void qualityIsRemovedWhenBlockIsReplaced(final GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos position = helper.absolutePos(BLOCK);
+
+        helper.setBlock(BLOCK, Blocks.OAK_LEAVES);
+        LevelData.set(level, position, Quality.DIAMOND);
+
+        helper.setBlock(BLOCK, Blocks.AIR);
+        checkQuality(level, position, Quality.NONE, "Leaves were replaced by air");
+
+        // A quality block placed at the same position must not inherit the old quality
+        helper.setBlock(BLOCK, Blocks.CAKE);
+        checkQuality(level, position, Quality.NONE, "Cake placed where the quality leaves were");
+
+        helper.succeed();
+    }
+
+    /** State changes of the same block (e.g. crop growth, leaves decay distance) keep the quality */
+    @GameTest(template = EMPTY)
+    public static void stateChangeKeepsQuality(final GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos crop = helper.absolutePos(BLOCK);
+        BlockPos leaves = helper.absolutePos(BLOCK.east(2));
+
+        helper.setBlock(BLOCK.below(), Blocks.FARMLAND);
+        helper.setBlock(BLOCK, Blocks.WHEAT);
+        LevelData.set(level, crop, Quality.GOLD);
+        helper.setBlock(BLOCK, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 5));
+        checkQuality(level, crop, Quality.GOLD, "Grown wheat");
+
+        helper.setBlock(BLOCK.east(2), Blocks.OAK_LEAVES);
+        LevelData.set(level, leaves, Quality.IRON);
+        helper.setBlock(BLOCK.east(2), Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 3));
+        checkQuality(level, leaves, Quality.IRON, "Leaves with a changed state");
+
+        helper.succeed();
+    }
+
+    /** The quality of a harvested block is available for the drops - unrelated block changes must not affect it and it must not be re-used for later harvests */
+    @GameTest(template = EMPTY)
+    public static void harvestedQualityIsAvailableForDrops(final GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos position = helper.absolutePos(BLOCK);
+
+        helper.setBlock(BLOCK.below(), Blocks.FARMLAND);
+        helper.setBlock(BLOCK, Blocks.WHEAT);
+        LevelData.set(level, position, Quality.DIAMOND);
+
+        helper.setBlock(BLOCK, Blocks.AIR);
+        // Unrelated block change after the harvest (e.g. flowing water)
+        helper.setBlock(BLOCK.east(2), Blocks.STONE);
+        helper.setBlock(BLOCK.east(2), Blocks.AIR);
+
+        check(LevelData.get(level, position, true) == Quality.DIAMOND, "The quality of the harvested wheat is not available for its drops");
+
+        // Planted without quality and harvested again
+        helper.setBlock(BLOCK, Blocks.WHEAT);
+        helper.setBlock(BLOCK, Blocks.AIR);
+        check(LevelData.get(level, position, true) == Quality.NONE, "The quality of the previous harvest was re-used");
+
+        helper.succeed();
+    }
+
+    private static void checkQuality(final ServerLevel level, final BlockPos position, final Quality expected, final String context) {
+        Quality actual = LevelData.get(level, position);
+        check(actual == expected, context + " - expected quality [" + expected + "] but was [" + actual + "]");
+    }
+}
