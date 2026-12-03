@@ -42,7 +42,6 @@ public class ServerConfig {
     public static final ForgeConfigSpec.DoubleValue LUCK_MULTIPLIER;
     public static final ForgeConfigSpec.DoubleValue CROP_TARGET_CHANCE;
     public static final ForgeConfigSpec.DoubleValue SEED_CHANCE_MULTIPLIER;
-    public static final ForgeConfigSpec.BooleanValue QUARK_HANDLE_CONFIG;
 
     // Crafting
     public static final ForgeConfigSpec.BooleanValue HANDLE_SEED_RECIPES;
@@ -61,6 +60,10 @@ public class ServerConfig {
     public static final ForgeConfigSpec.DoubleValue CHILD_POTENTIAL_RANDOM_FACTOR_AMOUNT;
     public static final ForgeConfigSpec.DoubleValue CHILD_POTENTIAL_GROWTH_MULTIPLIER;
     public static final ForgeConfigSpec.DoubleValue ANIMAL_POTENTIAL_IMPACT;
+
+    // Growth
+    public static final ForgeConfigSpec.DoubleValue GROWTH_RETAIN_CHANCE;
+    public static final ForgeConfigSpec.DoubleValue SPREAD_RETAIN_CHANCE;
 
     // Balance
     public static final ForgeConfigSpec.EnumValue<Quality> MAX_NATURAL_HARVEST_QUALITY;
@@ -111,6 +114,12 @@ public class ServerConfig {
         ANIMAL_POTENTIAL_IMPACT = BUILDER.comment("Determines how impactful the potential of an animal is to quality application").defineInRange("animal_potential_impact", 49d, 0, 1_000);
         BUILDER.pop();
 
+        BUILDER.push("Growth");
+        String growthComment = "Quality crops which place additional blocks (e.g. stems placing melons, sugar cane growing upwards) pass their quality on - if the chance fails the quality is lowered by one tier";
+        GROWTH_RETAIN_CHANCE = BUILDER.comment(growthComment + "\nChance to keep the quality when the new block is directly next to the crop (e.g. melon, sugar cane, tomato vine)").defineInRange("growth_retain_chance", 1d, 0, 1);
+        SPREAD_RETAIN_CHANCE = BUILDER.comment("Chance to keep the quality when the new block is further away from the crop (e.g. wild crops spreading through bone meal)").defineInRange("spread_retain_chance", 0.25d, 0, 1);
+        BUILDER.pop();
+
         BUILDER.push("Balance");
         MAX_NATURAL_HARVEST_QUALITY = BUILDER.comment("Max. quality found in naturally generated crops / plants").defineEnum("max_natural_harvest_quality", Quality.DIAMOND, /* Valid entries */ Quality.NONE, Quality.IRON, Quality.GOLD, Quality.DIAMOND);
         MAX_NATURAL_LOOT_QUALITY = BUILDER.comment("Max. quality found in loot (e.g. chests)").defineEnum("max_natural_loot_quality", Quality.DIAMOND, /* Valid entries */ Quality.NONE, Quality.IRON, Quality.GOLD, Quality.DIAMOND);
@@ -139,10 +148,6 @@ public class ServerConfig {
             QUALITY_CONFIG.put(quality, config);
             BUILDER.pop();
         }
-
-        BUILDER.push("Compatibility");
-        QUARK_HANDLE_CONFIG = BUILDER.comment("Handle Quark harvest & replant automatically (if you have custom behaviour configured regarding the quality block state turn this off)").define("quark_handle_config", true);
-        BUILDER.pop();
 
         SPEC = BUILDER.build();
     }

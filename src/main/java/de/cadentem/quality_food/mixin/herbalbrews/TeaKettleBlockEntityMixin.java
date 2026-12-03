@@ -5,9 +5,7 @@ import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import de.cadentem.quality_food.util.Utils;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -47,13 +45,5 @@ public abstract class TeaKettleBlockEntityMixin extends BlockEntity {
         Utils.incrementQuality(this, Objects.requireNonNullElse(ingredients.get(), List.of()), recipe.getResultItem());
         ingredients.set(null);
         return recipeOutput;
-    }
-
-
-    @Inject(method = "tick", at = @At("HEAD"), remap = false)
-    private void quality_food$handleParticle(final Level level, final BlockPos position, final BlockState state, final CallbackInfo callback) {
-        if (level instanceof ServerLevel serverLevel) {
-            Utils.sendParticles(serverLevel, this, position);
-        }
     }
 }

@@ -20,7 +20,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.ForgeConfigSpec;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import vectorwing.farmersdelight.common.block.WildCropBlock;
 
@@ -42,6 +41,14 @@ public class QualityUtils {
      * Quality depends on the average weight of the quality from the ingredients
      */
     public static void applyQuality(final ItemStack stack, final Collection<ItemStack> ingredients, @Nullable final Player player) {
+        applyQuality(stack, ingredients, player, RANDOM);
+    }
+
+    /**
+     * Same as {@link QualityUtils#applyQuality(ItemStack, Collection, Player)} but with a specific random source <br>
+     * Used for deterministic rolls (e.g. the crafting preview, see {@link de.cadentem.quality_food.core.crafting.CraftingQuality})
+     */
+    public static void applyQuality(final ItemStack stack, final Collection<ItemStack> ingredients, @Nullable final Player player, final RandomSource random) {
         double totalWeight = 0;
         int validIngredients = 0;
 
@@ -70,17 +77,12 @@ public class QualityUtils {
             double chance = QualityConfig.getChance(quality) + QualityConfig.calculateChance(quality, averageWeight);
             chance = Modification.luck(player).apply(chance);
 
-            if (chance > 0 && chance >= RANDOM.nextDouble()) {
+            if (chance > 0 && chance >= random.nextDouble()) {
                 selected = quality;
             }
         }
 
-        QualityUtils.applyQuality(stack, selected);
-    }
-
-    @ApiStatus.ScheduledForRemoval(inVersion = "2.5.0")
-    public static void applyQuality(final ItemStack stack, final BlockState state, final Quality blockQuality, @Nullable final Player player, @Nullable final BlockState farmland) {
-        applyHarvestQuality(stack, state, blockQuality, player, farmland);
+        QualityUtils.applyQuality(stack, selected, false, random);
     }
 
     public static void applyHarvestQuality(@Nullable final HarvestContext context) {
@@ -178,6 +180,11 @@ public class QualityUtils {
 
     /** Applies the quality if it's valid (if 'canUpgrade' is set to 'true', it can override the quality if it's of a higher level */
     public static void applyQuality(final ItemStack stack, final Quality quality, boolean canUpgrade) {
+        applyQuality(stack, quality, canUpgrade, RANDOM);
+    }
+
+    /** @param random Used to roll the additional effects */
+    public static void applyQuality(final ItemStack stack, final Quality quality, boolean canUpgrade, final RandomSource random) {
         if (!isValidQuality(quality) || !Utils.isValidItem(stack)) {
             return;
         }
@@ -195,7 +202,7 @@ public class QualityUtils {
 
             config.getEffects().forEach(effectConfig -> {
                 if (effectConfig.test(stack)) {
-                    if (RANDOM.nextDouble() <= effectConfig.getEffect().chance()) {
+                    if (random.nextDouble() <= effectConfig.getEffect().chance()) {
                         CompoundTag effectTag = new CompoundTag();
                         effectTag.putDouble(EFFECT_PROBABILITY_KEY, effectConfig.getEffect().probability());
                         effects.add(new MobEffectInstance(effectConfig.getEffect().effect(), effectConfig.getEffect().duration(), effectConfig.getEffect().amplifier()).save(effectTag));
@@ -238,6 +245,11 @@ public class QualityUtils {
     }
 
     public static void handleConversion(final ItemStack result, final Container container, @Nullable final Recipe<?> recipe, final Level level) {
+        handleConversion(result, container, recipe, level, RANDOM);
+    }
+
+    /** @param random Used to roll the additional effects */
+    public static void handleConversion(final ItemStack result, final Container container, @Nullable final Recipe<?> recipe, final Level level, final RandomSource random) {
         boolean shouldRetainQuality = ServerConfig.isRetainQualityRecipe(recipe, level.registryAccess());
         StorageRecipeCache.Entry storage = StorageRecipeCache.get(recipe, level);
 
@@ -253,10 +265,34 @@ public class QualityUtils {
         }
 
         if (shouldRetainQuality) {
-            applyQuality(result, quality);
+            applyQuality(result, quality, false, random);
         } else if (data.relevantItemCount() == (storage.packing() ? storage.size() : 1)) {
-            applyQuality(result, quality);
+            applyQuality(result, quality, false, random);
         }
+    }
+
+    /** The result keeps the (lowest) quality of the ingredients in the container (e.g. cooking on a campfire) */
+    public static void retainQuality(final ItemStack result, final Container container) {
+        ContainerData data = getContainerData(container);
+        applyQuality(result, getLowestQuality(data.qualities()));
+    }
+
+    private static Quality getLowestQuality(final int[] qualities) {
+        for (int ordinal = 0; ordinal <= Quality.DIAMOND.ordinal(); ordinal++) {
+            if (qualities[ordinal] > 0) {
+                return Quality.get(ordinal);
+            }
+        }
+
+        return Quality.NONE;
+    }
+
+    /**
+     * Counts how often each quality is present in the container (indexed by {@link Quality#ordinal()}) <br>
+     * Only items quality can be applied to are considered
+     */
+    public static int[] countQualities(final Container container) {
+        return getContainerData(container).qualities();
     }
 
     /**

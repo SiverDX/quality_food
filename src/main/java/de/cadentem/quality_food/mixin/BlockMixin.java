@@ -2,7 +2,6 @@ package de.cadentem.quality_food.mixin;
 
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
-import de.cadentem.quality_food.capability.LevelData;
 import de.cadentem.quality_food.core.Quality;
 import de.cadentem.quality_food.core.loot_modifiers.QualityLootModifier;
 import de.cadentem.quality_food.util.DropData;
@@ -24,7 +23,7 @@ public abstract class BlockMixin {
     @Inject(method = "popResource(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;)V", at = @At("HEAD"))
     private static void quality_food$setDropData(final Level level, final BlockPos position, final ItemStack stack, final CallbackInfo callback, @Share("flag") final LocalRef<Boolean> flagRef) {
         if (DropData.CURRENT.get() == null) {
-            DropData.CURRENT.set(new DropData(LevelData.get(level, position, true), position, level.getBlockState(position), null, level.getBlockState(position.below())));
+            DropData.CURRENT.set(DropData.create(level, position));
             flagRef.set(true);
         }
     }
@@ -44,7 +43,7 @@ public abstract class BlockMixin {
     @Inject(method = "popResourceFromFace", at = @At("HEAD"))
     private static void quality_food$setDropData(final Level level, final BlockPos position, final Direction direction, final ItemStack stack, final CallbackInfo callback, @Share("flag") final LocalRef<Boolean> flagRef) {
         if (DropData.CURRENT.get() == null) {
-            DropData.CURRENT.set(new DropData(LevelData.get(level, position, true), position, level.getBlockState(position), null, level.getBlockState(position.below())));
+            DropData.CURRENT.set(DropData.create(level, position));
             flagRef.set(true);
         }
     }

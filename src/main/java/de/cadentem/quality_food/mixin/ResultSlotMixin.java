@@ -1,7 +1,6 @@
 package de.cadentem.quality_food.mixin;
 
-import de.cadentem.quality_food.config.ServerConfig;
-import de.cadentem.quality_food.util.QualityUtils;
+import de.cadentem.quality_food.core.crafting.CraftingQuality;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.CraftingContainer;
@@ -16,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Not using crafting event because recipe access is needed */
+/** Called before the ingredients are consumed (not using the crafting event since other mods may not fire it) */
 @Mixin(ResultSlot.class)
 public abstract class ResultSlotMixin extends Slot {
     @Shadow @Final private Player player;
@@ -27,11 +26,11 @@ public abstract class ResultSlotMixin extends Slot {
     }
 
     @Inject(method = "checkTakeAchievements", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;onCraftedBy(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;I)V", shift = At.Shift.AFTER))
-    private void quality_food$applyQuality(final ItemStack stack, final CallbackInfo callback) {
-        if (player.level().isClientSide() || container instanceof RecipeHolder holder && ServerConfig.isNoQualityRecipe(holder.getRecipeUsed(), player.level())) {
+    private void quality_food$handleQuality(final ItemStack stack, final CallbackInfo callback) {
+        if (player.level().isClientSide() || !(container instanceof RecipeHolder holder)) {
             return;
         }
 
-        QualityUtils.applyQuality(stack, craftSlots.getItems(), player);
+        CraftingQuality.onTake(stack, craftSlots, holder.getRecipeUsed(), player);
     }
 }

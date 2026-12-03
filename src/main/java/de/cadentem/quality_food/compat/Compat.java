@@ -60,6 +60,7 @@ public class Compat {
         COLLECTORS_REAP("collectorsreap"),
         FARM_AND_CHARM("farm_and_charm"),
         MINERS_DELIGHT("miners_delight"),
+        MINECOLONIES("minecolonies"),
         TOOLTIPOVERHAUL("tooltipoverhaul"),
         HERALBREWS("herbalbrews"),
         KALEIDOSCOPE_COOKERY("kaleidoscope_cookery"),

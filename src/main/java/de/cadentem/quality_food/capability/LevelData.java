@@ -2,6 +2,8 @@ package de.cadentem.quality_food.capability;
 
 import com.mojang.datafixers.util.Pair;
 import de.cadentem.quality_food.core.Quality;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -15,7 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 
 public class LevelData {
-    private final HashMap<Long, Quality> qualities = new HashMap<>();
+    private final Long2ObjectMap<Quality> qualities = new Long2ObjectOpenHashMap<>();
     /** For mods that allow placing items on the ground / stack them (e.g. 'Display Delight') */
     private final HashMap<Long, List<ItemStack>> storedItemStacks = new HashMap<>();
 
@@ -100,13 +102,18 @@ public class LevelData {
     public void remove(final BlockPos position) {
         long key = position.asLong();
         Quality removed = qualities.remove(key);
-        lastRemoved = Pair.of(key, removed == null ? Quality.NONE : removed);
+
+        // Only track actual removals - otherwise unrelated block changes (e.g. flowing water) would overwrite the last harvested quality
+        // A removal at the same position always resets it (to not return an outdated quality)
+        if (removed != null || (lastRemoved != null && lastRemoved.getFirst() == key)) {
+            lastRemoved = Pair.of(key, removed == null ? Quality.NONE : removed);
+        }
     }
 
     public CompoundTag serializeNBT() {
         CompoundTag tag = new CompoundTag();
 
-        for (Long key : qualities.keySet()) {
+        for (long key : qualities.keySet()) {
             tag.putInt(String.valueOf(key), qualities.get(key).ordinal());
         }
 

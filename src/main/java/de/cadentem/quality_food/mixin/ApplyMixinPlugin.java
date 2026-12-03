@@ -1,6 +1,6 @@
 package de.cadentem.quality_food.mixin;
 
-import net.minecraftforge.fml.loading.LoadingModList;
+import de.cadentem.quality_food.compat.MixinConditions;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -21,15 +21,7 @@ public class ApplyMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(final String targetClassName, final String mixinClassName) {
-        String modid = mixinClassName.replace(PREFIX, "");
-        modid = modid.replace("client.", "");
-        String[] elements = modid.split("\\.");
-
-        if (elements.length == 2) {
-            return LoadingModList.get().getModFileById(elements[0]) != null;
-        }
-
-        return true;
+        return MixinConditions.shouldApply(mixinClassName.replace(PREFIX, ""));
     }
 
     @Override
