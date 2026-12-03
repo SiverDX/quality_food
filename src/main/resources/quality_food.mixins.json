@@ -83,7 +83,8 @@
     "client.GuiGraphicsAccess",
     "client.GuiGraphicsMixin",
     "create.StockKeeperRequestScreenMixin",
-    "jade.BlockAccessorClientHandlerMixin"
+    "jade.BlockAccessorClientHandlerMixin",
+    "tooltipoverhaul.RenderUtilsMixin"
   ],
   "injectors": {
     "defaultRequire": 1
