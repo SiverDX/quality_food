@@ -103,14 +103,6 @@ public class Utils {
         return false;
     }
 
-    public static void sendParticles(final ServerLevel serverLevel, final BlockEntity blockEntity, final BlockPos position) {
-        int tickOffset = serverLevel.getRandom().nextInt(-3, 3);
-
-        if (serverLevel.getGameTime() % (10 + tickOffset) == 0) {
-
-        }
-    }
-
     /**
      * Collects quality-applicable items from the given inventory
      * @param maxSlotCheck To determine up to which slot the items should be considered

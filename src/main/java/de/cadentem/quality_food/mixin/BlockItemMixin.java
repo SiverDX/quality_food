@@ -1,6 +1,8 @@
 package de.cadentem.quality_food.mixin;
 
 import de.cadentem.quality_food.capability.LevelDataProvider;
+import de.cadentem.quality_food.compat.Compat;
+import de.cadentem.quality_food.compat.displaydelight.DisplayDelightCompat;
 import de.cadentem.quality_food.core.Quality;
 import de.cadentem.quality_food.util.QualityUtils;
 import de.cadentem.quality_food.util.Utils;
@@ -12,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Store quality for placed blocks */
+/** Store quality (or the placed item for display blocks) for placed blocks */
 @Mixin(BlockItem.class)
 public abstract class BlockItemMixin {
     @Inject(method = "placeBlock", at = @At("RETURN"))
@@ -22,6 +24,10 @@ public abstract class BlockItemMixin {
                 Quality quality = QualityUtils.getQuality(context.getItemInHand());
                 data.set(context.getClickedPos(), quality != Quality.NONE ? quality : Quality.NONE_PLAYER_PLACED);
             });
+        }
+
+        if (callback.getReturnValue() && Compat.Mod.DISPLAY_DELIGHT.isLoaded()) {
+            DisplayDelightCompat.onPlace(context.getLevel(), context.getClickedPos(), state, context.getItemInHand());
         }
     }
 }

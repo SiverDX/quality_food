@@ -1,27 +1,43 @@
 package de.cadentem.quality_food.capability;
 
 import com.mojang.datafixers.util.Pair;
+import de.cadentem.quality_food.compat.Compat;
+import de.cadentem.quality_food.compat.displaydelight.DisplayDelightCompat;
 import de.cadentem.quality_food.core.Quality;
+import de.cadentem.quality_food.util.Utils;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BonemealableBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.IPlantable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jetbrains.annotations.Unmodifiable;
 
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 
 public class LevelData {
+    private static final String STORED_ITEMS = "stored_items";
+
     private final Long2ObjectMap<Quality> qualities = new Long2ObjectOpenHashMap<>();
-    /** For mods that allow placing items on the ground / stack them (e.g. 'Display Delight') */
-    private final HashMap<Long, List<ItemStack>> storedItemStacks = new HashMap<>();
+    /** For mods that allow placing items on the ground / stack them (e.g. 'Display Delight') - the last entry is the top-most item */
+    private final Long2ObjectMap<List<ItemStack>> storedItems = new Long2ObjectOpenHashMap<>();
+    /** Positions (grouped by chunk) of entries loaded from the save - they are checked once their chunk is loaded (to remove outdated entries) */
+    private final Long2ObjectMap<LongList> unverified = new Long2ObjectOpenHashMap<>();
 
     private @Nullable Pair<Long, Quality> lastRemoved;
+    private @Nullable Pair<Long, List<ItemStack>> lastRemovedItems;
 
     public static void set(final LevelAccessor level, final BlockPos position, final Quality quality) {
         if (quality != Quality.NONE) {
@@ -60,24 +76,79 @@ public class LevelData {
         data.remove(position);
     }
 
-    public static void storeItem(final LevelAccessor level, final BlockPos position, final ItemStack stack) {
+    /** Adds copies (with a count of 1) of the item on top of the stored items */
+    public static void addStoredItems(final LevelAccessor level, final BlockPos position, final ItemStack stack, int count) {
+        LevelData data = LevelDataProvider.getOrNull(level);
+
+        if (data == null || position == null || stack.isEmpty() || count <= 0) {
+            return;
+        }
+
+        long key = position.asLong();
+        List<ItemStack> items = data.storedItems.computeIfAbsent(key, ignored -> new ArrayList<>());
+
+        for (int i = 0; i < count; i++) {
+            items.add(stack.copyWithCount(1));
+        }
+
+        if (data.lastRemovedItems != null && data.lastRemovedItems.getFirst() == key) {
+            // Items stored at this position are newer than the removed ones
+            data.lastRemovedItems = null;
+        }
+    }
+
+    /** Replaces the stored items (an empty list removes the entry) */
+    public static void setStoredItems(final LevelAccessor level, final BlockPos position, final List<ItemStack> items) {
         LevelData data = LevelDataProvider.getOrNull(level);
 
         if (data == null || position == null) {
             return;
         }
 
-        data.storedItemStacks.computeIfAbsent(position.asLong(), key -> List.of()).add(stack);
+        if (items.isEmpty()) {
+            data.storedItems.remove(position.asLong());
+        } else {
+            data.storedItems.put(position.asLong(), new ArrayList<>(items));
+        }
     }
 
-    public static @Unmodifiable List<ItemStack> getStoredItems(final LevelAccessor level, final BlockPos position) {
+    /** @return The stored items (which are removed from the data) */
+    public static List<ItemStack> takeStoredItems(final LevelAccessor level, final BlockPos position) {
         LevelData data = LevelDataProvider.getOrNull(level);
 
         if (data == null || position == null) {
-            return List.of();
+            return new ArrayList<>();
         }
 
-        return data.storedItemStacks.getOrDefault(position.asLong(), List.of());
+        List<ItemStack> items = data.storedItems.remove(position.asLong());
+        return items != null ? items : new ArrayList<>();
+    }
+
+    /**
+     * @param queryLastRemoved Whether the items of the last removed block should be considered (block drops happen after the block was removed)
+     * @return A copy of the stored items
+     */
+    public static List<ItemStack> getStoredItems(final LevelAccessor level, final BlockPos position, boolean queryLastRemoved) {
+        LevelData data = LevelDataProvider.getOrNull(level);
+
+        if (data == null || position == null) {
+            return new ArrayList<>();
+        }
+
+        long key = position.asLong();
+        List<ItemStack> items = data.storedItems.get(key);
+
+        if (items == null && queryLastRemoved && data.lastRemovedItems != null && data.lastRemovedItems.getFirst() == key) {
+            items = data.lastRemovedItems.getSecond();
+        }
+
+        List<ItemStack> copy = new ArrayList<>();
+
+        if (items != null) {
+            items.forEach(stack -> copy.add(stack.copy()));
+        }
+
+        return copy;
     }
 
     public @NotNull Quality get(final BlockPos position) {
@@ -110,48 +181,135 @@ public class LevelData {
         }
     }
 
+    /** The stored items are kept as the last removed items (for the block drops) */
+    public void removeStoredItems(final BlockPos position) {
+        long key = position.asLong();
+        List<ItemStack> removed = storedItems.remove(key);
+
+        if (removed != null) {
+            lastRemovedItems = Pair.of(key, removed);
+        } else if (lastRemovedItems != null && lastRemovedItems.getFirst() == key) {
+            lastRemovedItems = null;
+        }
+    }
+
+    public boolean hasUnverified() {
+        return !unverified.isEmpty();
+    }
+
+    /**
+     * Removes outdated entries of the (loaded) chunk - e.g. entries left behind by older versions which did not remove them when the block was replaced <br>
+     * Entries are only checked once (entries added afterward are kept up to date through {@link de.cadentem.quality_food.mixin.LevelMixin})
+     */
+    public void verify(final Level level, final ChunkPos chunk) {
+        LongList positions = unverified.remove(chunk.toLong());
+
+        if (positions == null) {
+            return;
+        }
+
+        BlockPos.MutableBlockPos position = new BlockPos.MutableBlockPos();
+
+        for (long key : positions) {
+            position.set(key);
+
+            if (level.isOutsideBuildHeight(position)) {
+                qualities.remove(key);
+                storedItems.remove(key);
+                continue;
+            }
+
+            BlockState state = level.getBlockState(position);
+
+            if (qualities.containsKey(key) && !canStoreQuality(state)) {
+                qualities.remove(key);
+            }
+
+            if (storedItems.containsKey(key) && !canStoreItems(state)) {
+                storedItems.remove(key);
+            }
+        }
+    }
+
+    /**
+     * Plants are not necessarily quality blocks themselves (e.g. wheat, since its item is the seed) <br>
+     * Leaves can store quality as well (e.g. fruit leaves)
+     */
+    private static boolean canStoreQuality(final BlockState state) {
+        if (state.isAir()) {
+            return false;
+        }
+
+        if (Utils.isValidBlock(state) || Utils.isBlockException(state)) {
+            return true;
+        }
+
+        Block block = state.getBlock();
+        return block instanceof IPlantable || block instanceof BonemealableBlock || block instanceof LeavesBlock;
+    }
+
+    private static boolean canStoreItems(final BlockState state) {
+        return Compat.Mod.DISPLAY_DELIGHT.isLoaded() && DisplayDelightCompat.isDisplayBlock(state);
+    }
+
+    private void markUnverified(long key) {
+        long chunk = ChunkPos.asLong(BlockPos.getX(key) >> 4, BlockPos.getZ(key) >> 4);
+        unverified.computeIfAbsent(chunk, ignored -> new LongArrayList()).add(key);
+    }
+
     public CompoundTag serializeNBT() {
         CompoundTag tag = new CompoundTag();
 
-        for (long key : qualities.keySet()) {
-            tag.putInt(String.valueOf(key), qualities.get(key).ordinal());
+        for (Long2ObjectMap.Entry<Quality> entry : qualities.long2ObjectEntrySet()) {
+            tag.putInt(String.valueOf(entry.getLongKey()), entry.getValue().ordinal());
         }
 
-        CompoundTag storedItems = new CompoundTag();
+        CompoundTag items = new CompoundTag();
 
-        storedItemStacks.forEach((key, value) -> {
-            ListTag entry = new ListTag();
-            value.forEach(stack -> entry.add(stack.save(new CompoundTag())));
-            storedItems.put(String.valueOf(key), entry);
-        });
+        for (Long2ObjectMap.Entry<List<ItemStack>> entry : storedItems.long2ObjectEntrySet()) {
+            ListTag list = new ListTag();
+            entry.getValue().forEach(stack -> list.add(stack.save(new CompoundTag())));
+            items.put(String.valueOf(entry.getLongKey()), list);
+        }
 
-        tag.put("stored_items", storedItems);
-
+        tag.put(STORED_ITEMS, items);
         return tag;
     }
 
     public void deserializeNBT(final CompoundTag tag) {
         qualities.clear();
+        storedItems.clear();
+        unverified.clear();
 
-        tag.getAllKeys().forEach(key -> {
-            if (key.equals("stored_items")) {
-                storedItemStacks.clear();
-                CompoundTag storedItems = tag.getCompound("stored_items");
+        for (String key : tag.getAllKeys()) {
+            if (key.equals(STORED_ITEMS)) {
+                CompoundTag items = tag.getCompound(STORED_ITEMS);
 
-                storedItems.getAllKeys().forEach(position -> {
-                    ListTag items = storedItems.getList(position, ListTag.TAG_COMPOUND);
+                for (String position : items.getAllKeys()) {
+                    ListTag list = items.getList(position, ListTag.TAG_COMPOUND);
+                    List<ItemStack> stacks = new ArrayList<>();
 
-                    for (int i = 0; i < items.size(); i++) {
-                        ItemStack stack = ItemStack.of(items.getCompound(i));
-                        storedItemStacks.computeIfAbsent(Long.parseLong(position), k -> List.of()).add(stack);
+                    for (int i = 0; i < list.size(); i++) {
+                        ItemStack stack = ItemStack.of(list.getCompound(i));
+
+                        if (!stack.isEmpty()) {
+                            stacks.add(stack);
+                        }
                     }
-                });
 
-                return;
+                    if (!stacks.isEmpty()) {
+                        long positionKey = Long.parseLong(position);
+                        storedItems.put(positionKey, stacks);
+                        markUnverified(positionKey);
+                    }
+                }
+
+                continue;
             }
 
-            Quality quality = Quality.get(tag.getInt(key), true);
-            qualities.put(Long.parseLong(key), quality);
-        });
+            long positionKey = Long.parseLong(key);
+            qualities.put(positionKey, Quality.get(tag.getInt(key), true));
+            markUnverified(positionKey);
+        }
     }
 }

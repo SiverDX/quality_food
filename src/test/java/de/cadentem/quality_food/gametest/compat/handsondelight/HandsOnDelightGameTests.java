@@ -8,6 +8,8 @@ import com.pockyl.diegesis.impl.action.ActionHandler;
 import com.pockyl.diegesis.impl.action.StationAction;
 import com.pockyl.handson_delight.station.CookingPotStation;
 import com.pockyl.handson_delight.station.PotLogic;
+import com.pockyl.handson_delight.station.KegLogic;
+import com.pockyl.handson_delight.station.KegStation;
 import de.cadentem.quality_food.QualityFood;
 import de.cadentem.quality_food.core.Quality;
 import de.cadentem.quality_food.gametest.TestUtils;
@@ -19,16 +21,19 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.ribs.vintagedelight.block.entity.FermentingJarBlockEntity;
 import vectorwing.farmersdelight.common.block.entity.CookingPotBlockEntity;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Function;
 
 import static de.cadentem.quality_food.gametest.TestUtils.EMPTY;
 import static de.cadentem.quality_food.gametest.TestUtils.check;
@@ -39,6 +44,8 @@ import static de.cadentem.quality_food.gametest.compat.CompatTestUtils.received;
 import static de.cadentem.quality_food.gametest.compat.CompatTestUtils.requireMod;
 import static de.cadentem.quality_food.gametest.compat.farmersdelight.CookingPotTestUtils.cookTomatoSauce;
 import static de.cadentem.quality_food.gametest.compat.farmersdelight.CookingPotTestUtils.tomatoSauce;
+import static de.cadentem.quality_food.gametest.compat.vintagedelight.VintageDelightGameTests.fermentJar;
+import static de.cadentem.quality_food.gametest.compat.vintagedelight.VintageDelightGameTests.getInventory;
 
 /**
  * Hands-On Delight - the menus of Farmer's Delight become in-world stations (through 'Diegesis') <br>
@@ -48,6 +55,7 @@ import static de.cadentem.quality_food.gametest.compat.farmersdelight.CookingPot
 @PrefixGameTestTemplate(false)
 public class HandsOnDelightGameTests {
     private static final String MODID = "handson_delight";
+    private static final String VINTAGE_DELIGHT = "vintagedelight";
     private static final BlockPos BLOCK = new BlockPos(2, 1, 2);
 
     /** Scooping the meal with the carried bowl (the filled bowl stays on the cursor) */
@@ -121,6 +129,48 @@ public class HandsOnDelightGameTests {
         });
     }
 
+    /** Picking up the fermented result from the served slot of the jar station (Vintage Delight) */
+    @GameTest(template = EMPTY)
+    public static void takingFromFermentingJarAppliesQuality(final GameTestHelper helper) {
+        requireMod(MODID);
+        requireMod(VINTAGE_DELIGHT);
+
+        runWithPlayer(helper, player -> {
+            FermentingJarBlockEntity jar = fermentJar(helper, BLOCK);
+            Item result = jarOutput(jar).getItem();
+            Station station = new Station(helper, BLOCK, KegStation.JAR_TYPE, KegLogic::new);
+
+            apply(station, player, new StationAction.Click(new StationAction.Target.Station(KegStation.SERVED_SLOT), 0, StationAction.ClickKind.PICKUP));
+
+            check(player.inventoryMenu.getCarried().is(result), "The fermented result was not taken - carried [" + player.inventoryMenu.getCarried() + "]");
+            checkMinQuality(player.inventoryMenu.getCarried(), Quality.GOLD, "Fermented result");
+            check(TestUtils.getQueueSize(jar) == 0, "The stored cooking entry was not used");
+        });
+    }
+
+    /** Shift-clicking the fermented result of the jar station moves it into the inventory */
+    @GameTest(template = EMPTY)
+    public static void quickMovingFromFermentingJarAppliesQuality(final GameTestHelper helper) {
+        requireMod(MODID);
+        requireMod(VINTAGE_DELIGHT);
+
+        runWithPlayer(helper, player -> {
+            FermentingJarBlockEntity jar = fermentJar(helper, BLOCK);
+            Item result = jarOutput(jar).getItem();
+            Station station = new Station(helper, BLOCK, KegStation.JAR_TYPE, KegLogic::new);
+
+            apply(station, player, new StationAction.Click(new StationAction.Target.Station(KegStation.SERVED_SLOT), 0, StationAction.ClickKind.QUICK_MOVE));
+
+            checkAllMinQuality(received(helper, player, result), Quality.GOLD, "Fermented result");
+            check(jarOutput(jar).isEmpty(), "The fermented result is still in the jar");
+            check(TestUtils.getQueueSize(jar) == 0, "The stored cooking entry was not used");
+        });
+    }
+
+    private static ItemStack jarOutput(final FermentingJarBlockEntity jar) {
+        return getInventory(jar).getStackInSlot(FermentingJarBlockEntity.FIRST_OUTPUT_SLOT);
+    }
+
     /** Applies the action the same way as the server does when it receives it from the client */
     private static void apply(final Station station, final ServerPlayer player, final StationAction action) {
         check(ActionHandler.apply(station, station.logic(), player, action), "The station action [" + action + "] was not accepted");
@@ -133,11 +183,18 @@ public class HandsOnDelightGameTests {
         private final StationState state;
         private final StationLogic logic;
 
+        private final StationType type;
+
         private Station(final GameTestHelper helper, final BlockPos relative) {
+            this(helper, relative, CookingPotStation.TYPE, PotLogic::new);
+        }
+
+        private Station(final GameTestHelper helper, final BlockPos relative, final StationType type, final Function<StationContext, StationLogic> logic) {
+            this.type = type;
             level = helper.getLevel();
             position = helper.absolutePos(relative);
-            state = new StationState(CookingPotStation.TYPE.schema());
-            logic = new PotLogic(this);
+            state = new StationState(type.schema());
+            this.logic = logic.apply(this);
         }
 
         public StationLogic logic() {
@@ -146,7 +203,7 @@ public class HandsOnDelightGameTests {
 
         @Override
         public StationType type() {
-            return CookingPotStation.TYPE;
+            return type;
         }
 
         @Override

@@ -30,13 +30,22 @@ public abstract class LevelMixin {
 
         // The old block does not have to be a valid block - some blocks (e.g. fruit leaves) can store quality as well
         // State changes of the same block (e.g. filling the cheese mold) keep the quality
-        if (oldState.getBlock() != newState.getBlock() && !Utils.isValidBlock(newState.getBlock())) {
-            LevelData data = LevelDataProvider.getOrNull(level);
-
-            if (data != null) {
-                data.remove(position);
-            }
+        if (oldState.getBlock() == newState.getBlock()) {
+            return newState;
         }
+
+        LevelData data = LevelDataProvider.getOrNull(level);
+
+        if (data == null) {
+            return newState;
+        }
+
+        if (!Utils.isValidBlock(newState.getBlock())) {
+            data.remove(position);
+        }
+
+        // Items stored for a block (e.g. food placed on a plate) belong to that block
+        data.removeStoredItems(position);
 
         return newState;
     }

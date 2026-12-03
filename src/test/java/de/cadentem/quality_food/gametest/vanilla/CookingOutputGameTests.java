@@ -86,6 +86,37 @@ public class CookingOutputGameTests {
         });
     }
 
+    /**
+     * Items which could not be moved (full inventory) stay in the result slot - they must not keep the applied quality <br>
+     * (otherwise items which are cooked later would be added to that stack and get the same quality)
+     */
+    @GameTest(template = EMPTY)
+    public static void shiftClickIntoFullInventoryKeepsStoredQuality(final GameTestHelper helper) {
+        runWithPlayer(helper, player -> {
+            Furnace furnace = createFurnace(helper, player);
+
+            for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+                player.getInventory().items.set(slot, new ItemStack(Items.STONE, 64));
+            }
+
+            furnace.menu().clicked(RESULT, 0, ClickType.QUICK_MOVE, player);
+
+            ItemStack remainder = furnace.entity().getItem(RESULT);
+            check(remainder.getCount() == COOKED, "The result should not have been moved - found [" + remainder + "]");
+            checkQuality(remainder, Quality.NONE, "Result which could not be moved");
+            check(remainder.getTag() == null, "The result should have no tag - found [" + remainder.getTag() + "]");
+            checkQueueSize(furnace, COOKED);
+
+            // The stored quality is still applied once there is space
+            player.getInventory().items.set(0, ItemStack.EMPTY);
+            furnace.menu().clicked(RESULT, 0, ClickType.QUICK_MOVE, player);
+
+            check(furnace.entity().getItem(RESULT).isEmpty(), "Result was not moved");
+            checkMinQuality(player.getInventory().items.get(0), Quality.GOLD, "Shift-clicked result");
+            checkQueueSize(furnace, 0);
+        });
+    }
+
     @GameTest(template = EMPTY)
     public static void hotbarSwapAppliesQuality(final GameTestHelper helper) {
         runWithPlayer(helper, player -> {

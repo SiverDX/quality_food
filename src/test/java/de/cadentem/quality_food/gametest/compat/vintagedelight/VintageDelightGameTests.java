@@ -42,30 +42,7 @@ public class VintageDelightGameTests {
         requireMod(MODID);
 
         runWithPlayer(helper, player -> {
-            helper.setBlock(BLOCK, block("vintagedelight:fermenting_jar"));
-            FermentingJarBlockEntity jar = (FermentingJarBlockEntity) helper.getBlockEntity(BLOCK);
-            BlockPos position = helper.absolutePos(BLOCK);
-
-            FermentingRecipe recipe = findRecipe(helper, FermentingRecipe.Type.INSTANCE, (FermentingRecipe candidate) -> allIngredientsValid(candidate));
-            ItemStack result = recipe.getResultItem(helper.getLevel().registryAccess());
-            ItemStackHandler inventory = getInventory(jar);
-
-            List<ItemStack> ingredients = createIngredients(recipe, Quality.GOLD);
-
-            for (int slot = 0; slot < ingredients.size(); slot++) {
-                inventory.setStackInSlot(FermentingJarBlockEntity.FIRST_INGREDIENT_SLOT + slot, ingredients.get(slot));
-            }
-
-            inventory.setStackInSlot(FermentingJarBlockEntity.CONTAINER_SLOT, recipe.getContainerItemStack().copy());
-
-            int maxTicks = recipe.getProcessingTime() + 100;
-
-            for (int tick = 0; tick < maxTicks && inventory.getStackInSlot(FermentingJarBlockEntity.FIRST_OUTPUT_SLOT).isEmpty(); tick++) {
-                jar.tick(helper.getLevel(), position, helper.getBlockState(BLOCK));
-            }
-
-            check(inventory.getStackInSlot(FermentingJarBlockEntity.FIRST_OUTPUT_SLOT).is(result.getItem()), "Recipe [" + recipe.getId() + "] was not fermented - output is [" + inventory.getStackInSlot(FermentingJarBlockEntity.FIRST_OUTPUT_SLOT) + "]");
-            check(TestUtils.getQueueSize(jar) > 0, "No cooking entry was stored");
+            FermentingJarBlockEntity jar = fermentJar(helper, BLOCK);
 
             AbstractContainerMenu menu = jar.createMenu(1, player.getInventory(), player);
             player.containerMenu = menu;
@@ -76,7 +53,36 @@ public class VintageDelightGameTests {
         });
     }
 
-    private static ItemStackHandler getInventory(final FermentingJarBlockEntity jar) {
+    /** Places a fermenting jar which fermented a recipe with gold ingredients (the result is in the output slot) */
+    public static FermentingJarBlockEntity fermentJar(final GameTestHelper helper, final BlockPos relative) {
+        helper.setBlock(relative, block("vintagedelight:fermenting_jar"));
+        FermentingJarBlockEntity jar = (FermentingJarBlockEntity) helper.getBlockEntity(relative);
+        BlockPos position = helper.absolutePos(relative);
+
+        FermentingRecipe recipe = findRecipe(helper, FermentingRecipe.Type.INSTANCE, (FermentingRecipe candidate) -> allIngredientsValid(candidate));
+        ItemStack result = recipe.getResultItem(helper.getLevel().registryAccess());
+        ItemStackHandler inventory = getInventory(jar);
+
+        List<ItemStack> ingredients = createIngredients(recipe, Quality.GOLD);
+
+        for (int slot = 0; slot < ingredients.size(); slot++) {
+            inventory.setStackInSlot(FermentingJarBlockEntity.FIRST_INGREDIENT_SLOT + slot, ingredients.get(slot));
+        }
+
+        inventory.setStackInSlot(FermentingJarBlockEntity.CONTAINER_SLOT, recipe.getContainerItemStack().copy());
+
+        int maxTicks = recipe.getProcessingTime() + 100;
+
+        for (int tick = 0; tick < maxTicks && inventory.getStackInSlot(FermentingJarBlockEntity.FIRST_OUTPUT_SLOT).isEmpty(); tick++) {
+            jar.tick(helper.getLevel(), position, helper.getBlockState(relative));
+        }
+
+        check(inventory.getStackInSlot(FermentingJarBlockEntity.FIRST_OUTPUT_SLOT).is(result.getItem()), "Recipe [" + recipe.getId() + "] was not fermented - output is [" + inventory.getStackInSlot(FermentingJarBlockEntity.FIRST_OUTPUT_SLOT) + "]");
+        check(TestUtils.getQueueSize(jar) > 0, "No cooking entry was stored");
+        return jar;
+    }
+
+    public static ItemStackHandler getInventory(final FermentingJarBlockEntity jar) {
         try {
             return getField(jar, "itemHandler");
         } catch (ReflectiveOperationException exception) {

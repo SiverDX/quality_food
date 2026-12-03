@@ -64,7 +64,8 @@ public class Compat {
         TOOLTIPOVERHAUL("tooltipoverhaul"),
         HERALBREWS("herbalbrews"),
         KALEIDOSCOPE_COOKERY("kaleidoscope_cookery"),
-        VINTAGEDELIGHT("vintagedelight");
+        VINTAGEDELIGHT("vintagedelight"),
+        DISPLAY_DELIGHT("displaydelight");
 
         private final String modid;
 

@@ -86,14 +86,17 @@ public class BlockData {
         return true;
     }
 
-    public boolean hasEntries(final ItemStack stack) {
-        for (CookingEntry entry : cookingQueue) {
-            if (entry.matches(stack)) {
-                return true;
+    /** Removes the (first) entries matching the item without applying their quality */
+    public void removeEntries(final ItemStack stack, int amount) {
+        Iterator<CookingEntry> iterator = cookingQueue.iterator();
+        int removed = 0;
+
+        while (iterator.hasNext() && removed < amount) {
+            if (iterator.next().matches(stack)) {
+                iterator.remove();
+                removed++;
             }
         }
-
-        return false;
     }
 
     public double getQueueSize() {

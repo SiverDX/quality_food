@@ -7,6 +7,7 @@ import de.cadentem.quality_food.network.SyncCookingParticle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -26,6 +27,21 @@ public class CookingParticles {
     public static void track(final BlockEntity blockEntity) {
         if (blockEntity.getLevel() instanceof ServerLevel) {
             TRACKED.add(blockEntity);
+        }
+    }
+
+    /** Tracks the block entities of the (loaded) chunk which have stored cooking quality (see {@link de.cadentem.quality_food.events.ChunkLoadHandler}) */
+    public static void trackBlockEntities(final LevelChunk chunk) {
+        for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
+            if (!BlockDataProvider.isValid(blockEntity)) {
+                continue;
+            }
+
+            double size = BlockDataProvider.getCapability(blockEntity).map(BlockData::getQueueSize).orElse(0d);
+
+            if (size > 0) {
+                track(blockEntity);
+            }
         }
     }
 

@@ -6,12 +6,16 @@ import de.cadentem.quality_food.core.Quality;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
 
 import static de.cadentem.quality_food.gametest.TestUtils.EMPTY;
 import static de.cadentem.quality_food.gametest.TestUtils.check;
@@ -83,6 +87,45 @@ public class LevelDataGameTests {
         helper.setBlock(BLOCK, Blocks.WHEAT);
         helper.setBlock(BLOCK, Blocks.AIR);
         check(LevelData.get(level, position, true) == Quality.NONE, "The quality of the previous harvest was re-used");
+
+        helper.succeed();
+    }
+
+    /** Entries loaded from the save are checked once their chunk is loaded - entries for blocks which cannot have quality are removed */
+    @GameTest(template = EMPTY)
+    public static void outdatedEntriesAreRemoved(final GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos air = helper.absolutePos(BLOCK);
+        BlockPos stone = helper.absolutePos(BLOCK.east());
+        BlockPos wheat = helper.absolutePos(BLOCK.east(2));
+        BlockPos leaves = helper.absolutePos(BLOCK.east(4));
+
+        helper.setBlock(BLOCK, Blocks.AIR);
+        helper.setBlock(BLOCK.east(), Blocks.STONE);
+        helper.setBlock(BLOCK.east(4), Blocks.OAK_LEAVES);
+        // Placed last and without neighbors (a neighbor update could break the crop due to missing light)
+        helper.setBlock(BLOCK.east(2).below(), Blocks.FARMLAND);
+        helper.setBlock(BLOCK.east(2), Blocks.WHEAT);
+
+        CompoundTag tag = new CompoundTag();
+
+        for (BlockPos position : List.of(air, stone, wheat, leaves)) {
+            tag.putInt(String.valueOf(position.asLong()), Quality.GOLD.ordinal());
+        }
+
+        LevelData data = new LevelData();
+        data.deserializeNBT(tag);
+        check(data.hasUnverified(), "Loaded entries should be unverified");
+
+        for (BlockPos position : List.of(air, stone, wheat, leaves)) {
+            data.verify(level, new ChunkPos(position));
+        }
+
+        check(data.get(air) == Quality.NONE, "Entry for air was not removed");
+        check(data.get(stone) == Quality.NONE, "Entry for stone was not removed");
+        check(data.get(wheat) == Quality.GOLD, "Entry for wheat was removed - block is [" + level.getBlockState(wheat) + "]");
+        check(data.get(leaves) == Quality.GOLD, "Entry for leaves was removed");
+        check(!data.hasUnverified(), "All entries should have been verified");
 
         helper.succeed();
     }

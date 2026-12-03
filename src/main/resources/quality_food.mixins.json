@@ -39,6 +39,8 @@
     "create.FanProcessingMixin",
     "diegesis.ActionHandlerMixin",
     "diegesis.StationSlotMixin",
+    "displaydelight.AbstractItemBlockMixin",
+    "displaydelight.InterationManagerMixin",
     "create.HarvesterMovementBehaviourMixin",
     "create.MillstoneBlockEntityMixin",
     "create.RecipeApplierMixin",

@@ -1,8 +1,10 @@
 package de.cadentem.quality_food.core.cooking;
 
 import de.cadentem.quality_food.QualityFood;
+import de.cadentem.quality_food.capability.BlockData;
 import de.cadentem.quality_food.capability.BlockDataProvider;
 import de.cadentem.quality_food.util.Utils;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -18,6 +20,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -51,12 +54,17 @@ public class CookingOutput {
         CURRENT_CLICK.set(new Click(menu, type));
 
         try {
+            WholeStackMove move = null;
+
             if (movesWholeStack(slotIndex, button, type, menu, player)) {
-                Slot slot = menu.getSlot(slotIndex);
-                applyQuality(menu, slot, slot.getItem(), player);
+                move = WholeStackMove.apply(menu, menu.getSlot(slotIndex), player);
             }
 
             click.run();
+
+            if (move != null) {
+                move.restoreRemainder();
+            }
         } finally {
             if (previous == null) {
                 CURRENT_CLICK.remove();
@@ -96,15 +104,73 @@ public class CookingOutput {
     }
 
     private static void applyQuality(final AbstractContainerMenu menu, final Slot slot, final ItemStack stack, final Player player) {
-        if (stack.isEmpty() || slot.container instanceof Inventory || slot.mayPlace(stack)) {
-            // Only output slots are relevant
-            return;
-        }
-
-        BlockEntity blockEntity = getBlockEntity(menu, slot);
+        BlockEntity blockEntity = getOutputBlockEntity(menu, slot, stack);
 
         if (blockEntity != null) {
             Utils.useQuality(blockEntity, stack, player);
+        }
+    }
+
+    /** @return The block entity which may have stored cooking quality for the item of the (output) slot */
+    private static @Nullable BlockEntity getOutputBlockEntity(final AbstractContainerMenu menu, final Slot slot, final ItemStack stack) {
+        if (stack.isEmpty() || slot.container instanceof Inventory || slot.mayPlace(stack)) {
+            // Only output slots are relevant
+            return null;
+        }
+
+        return getBlockEntity(menu, slot);
+    }
+
+    /**
+     * The quality is applied to the whole stack before it is moved <br>
+     * Items which could not be moved (e.g. the inventory is nearly full) stay in the slot - they must not keep the applied quality
+     * (otherwise items added to that slot later, e.g. by the cooking pot, would get the same quality)
+     */
+    private record WholeStackMove(Slot slot, BlockEntity blockEntity, CompoundTag queue, @Nullable CompoundTag originalTag, @Nullable CompoundTag appliedTag, int count) {
+        static @Nullable WholeStackMove apply(final AbstractContainerMenu menu, final Slot slot, final Player player) {
+            ItemStack stack = slot.getItem();
+            BlockEntity blockEntity = getOutputBlockEntity(menu, slot, stack);
+
+            if (blockEntity == null) {
+                return null;
+            }
+
+            BlockData data = BlockDataProvider.getCapability(blockEntity).resolve().orElse(null);
+
+            if (data == null) {
+                return null;
+            }
+
+            CompoundTag queue = data.serializeNBT();
+            CompoundTag originalTag = stack.getTag() != null ? stack.getTag().copy() : null;
+            int count = stack.getCount();
+
+            if (!Utils.useQuality(blockEntity, stack, player)) {
+                return null;
+            }
+
+            CompoundTag appliedTag = stack.getTag() != null ? stack.getTag().copy() : null;
+            return new WholeStackMove(slot, blockEntity, queue, originalTag, appliedTag, count);
+        }
+
+        /** Restores the stored entries for the items which were not moved and removes the applied quality from them */
+        void restoreRemainder() {
+            ItemStack remainder = slot.getItem();
+
+            if (remainder.isEmpty() || !Objects.equals(remainder.getTag(), appliedTag)) {
+                return;
+            }
+
+            int moved = Math.max(0, count - remainder.getCount());
+
+            BlockDataProvider.getCapability(blockEntity).ifPresent(data -> {
+                data.deserializeNBT(queue);
+                data.removeEntries(remainder, moved);
+            });
+
+            remainder.setTag(originalTag != null ? originalTag.copy() : null);
+            slot.setChanged();
+            blockEntity.setChanged();
         }
     }
 
