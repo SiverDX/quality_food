@@ -2,9 +2,9 @@ package de.cadentem.quality_food.gametest.vanilla;
 
 import de.cadentem.quality_food.QualityFood;
 import de.cadentem.quality_food.core.Quality;
+import de.cadentem.quality_food.gametest.TestUtils;
 import de.cadentem.quality_food.util.QualityUtils;
 import de.cadentem.quality_food.util.Utils;
-import de.cadentem.quality_food.gametest.TestUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
