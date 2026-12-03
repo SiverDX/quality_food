@@ -16,6 +16,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -28,6 +29,7 @@ import java.util.function.Supplier;
  * <ul>
  *     <li>Harvested drops get the player context (for luck) and the state of the block before it was changed</li>
  *     <li>Items received from a quality block (e.g. feast servings, pie slices) get the quality of the block</li>
+ *     <li>Items received from a block with stored cooking quality (e.g. serving the meal of a cooking pot) get the stored quality</li>
  *     <li>Eating from a quality block (e.g. cakes) gets the nutrition / saturation / effect bonus</li>
  *     <li>Items received from an animal (e.g. milk) roll quality with the potential of the animal</li>
  * </ul>
@@ -127,9 +129,34 @@ public class InteractionContext {
 
         if (context.animal != null) {
             QualityUtils.applyQuality(stack, context.player, AnimalData.getPotential(context.animal));
-        } else if (QualityUtils.isValidQuality(context.blockQuality)) {
+            return;
+        }
+
+        if (useCookingQuality(context, stack)) {
+            return;
+        }
+
+        if (QualityUtils.isValidQuality(context.blockQuality)) {
             QualityUtils.applyQuality(stack, context.blockQuality);
         }
+    }
+
+    /**
+     * Items received from a block which stored cooking quality (e.g. serving a meal from the cooking pot with a bowl) <br>
+     * Only stored entries of the same item are used (meaning ingredients which are taken back are not affected)
+     */
+    private static boolean useCookingQuality(final InteractionContext context, final ItemStack stack) {
+        if (context.position == null) {
+            return false;
+        }
+
+        BlockEntity blockEntity = context.player.level().getBlockEntity(context.position);
+
+        if (blockEntity == null) {
+            return false;
+        }
+
+        return Utils.useQuality(blockEntity, stack, context.player);
     }
 
     /** @return The quality of the block the player is eating from (or {@link Quality#NONE}) */

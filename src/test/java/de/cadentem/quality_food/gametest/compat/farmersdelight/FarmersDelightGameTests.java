@@ -9,7 +9,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -33,6 +32,8 @@ import static de.cadentem.quality_food.gametest.compat.CompatTestUtils.placeWith
 import static de.cadentem.quality_food.gametest.compat.CompatTestUtils.received;
 import static de.cadentem.quality_food.gametest.compat.CompatTestUtils.requireMod;
 import static de.cadentem.quality_food.gametest.compat.CompatTestUtils.useOn;
+import static de.cadentem.quality_food.gametest.compat.farmersdelight.CookingPotTestUtils.cookTomatoSauce;
+import static de.cadentem.quality_food.gametest.compat.farmersdelight.CookingPotTestUtils.tomatoSauce;
 
 /** Farmer's Delight - the blocks are covered by the generic hooks (interaction / cooking output), the machines by mixins */
 @GameTestHolder(QualityFood.MODID)
@@ -118,35 +119,33 @@ public class FarmersDelightGameTests {
     }
 
     /** The cooking pot stores the quality while cooking - it is applied when the meal is taken out of the output slot */
-    @GameTest(template = EMPTY, timeoutTicks = 400)
+    @GameTest(template = EMPTY)
     public static void cookingPotAppliesQualityOnTake(final GameTestHelper helper) {
         requireMod(MODID);
 
         runWithPlayer(helper, player -> {
-            helper.setBlock(BLOCK.below(), Blocks.CAMPFIRE);
-            helper.setBlock(BLOCK, block("farmersdelight:cooking_pot"));
-            CookingPotBlockEntity pot = (CookingPotBlockEntity) helper.getBlockEntity(BLOCK);
-            BlockPos position = helper.absolutePos(BLOCK);
-
-            Item tomato = item("farmersdelight:tomato");
-            Item sauce = item("farmersdelight:tomato_sauce");
-
-            pot.getInventory().setStackInSlot(0, withQuality(tomato, 1, Quality.GOLD));
-            pot.getInventory().setStackInSlot(1, withQuality(tomato, 1, Quality.GOLD));
-            pot.getInventory().setStackInSlot(CookingPotBlockEntity.CONTAINER_SLOT, new ItemStack(Items.BOWL));
-
-            for (int tick = 0; tick < 300 && pot.getInventory().getStackInSlot(CookingPotBlockEntity.OUTPUT_SLOT).isEmpty(); tick++) {
-                CookingPotBlockEntity.cookingTick(helper.getLevel(), position, helper.getBlockState(BLOCK), pot);
-            }
-
-            check(pot.getInventory().getStackInSlot(CookingPotBlockEntity.OUTPUT_SLOT).is(sauce), "The tomato sauce was not cooked");
-            check(TestUtils.getQueueSize(pot) == 1, "Expected one stored cooking entry but there were [" + TestUtils.getQueueSize(pot) + "]");
+            CookingPotBlockEntity pot = cookTomatoSauce(helper, BLOCK, true);
 
             AbstractContainerMenu menu = pot.createMenu(1, player.getInventory(), player);
             player.containerMenu = menu;
             menu.clicked(findSlot(menu, CookingPotBlockEntity.OUTPUT_SLOT), 0, ClickType.PICKUP, player);
 
             checkMinQuality(menu.getCarried(), Quality.GOLD, "Tomato sauce taken from the cooking pot");
+            check(TestUtils.getQueueSize(pot) == 0, "The stored cooking entry was not used");
+        });
+    }
+
+    /** Serving the meal by right-clicking the cooking pot with a bowl (bypasses the output slot) applies the stored quality */
+    @GameTest(template = EMPTY)
+    public static void cookingPotServingAppliesQuality(final GameTestHelper helper) {
+        requireMod(MODID);
+
+        runWithPlayer(helper, player -> {
+            CookingPotBlockEntity pot = cookTomatoSauce(helper, BLOCK, false);
+
+            useOn(helper, player, BLOCK, new ItemStack(Items.BOWL));
+
+            checkAllMinQuality(received(helper, player, tomatoSauce()), Quality.GOLD, "Tomato sauce served from the cooking pot");
             check(TestUtils.getQueueSize(pot) == 0, "The stored cooking entry was not used");
         });
     }

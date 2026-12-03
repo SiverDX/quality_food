@@ -37,6 +37,8 @@
     "create.BasinRecipeMixin",
     "create.CrushingWheelControllerBlockEntityMixin",
     "create.FanProcessingMixin",
+    "diegesis.ActionHandlerMixin",
+    "diegesis.StationSlotMixin",
     "create.HarvesterMovementBehaviourMixin",
     "create.MillstoneBlockEntityMixin",
     "create.RecipeApplierMixin",

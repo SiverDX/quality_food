@@ -175,12 +175,17 @@ public class Utils {
         });
     }
 
-    /** Applies the stored cooking quality to the (taken out) result */
-    public static void useQuality(final BlockEntity block, final ItemStack stack, @Nullable final Player player) {
-        BlockDataProvider.getCapability(block).ifPresent(data -> {
-            if (data.useQuality(stack, player)) {
-                block.setChanged();
-            }
-        });
+    /**
+     * Applies the stored cooking quality to the (taken out) result
+     * @return 'true' if stored cooking entries were used
+     */
+    public static boolean useQuality(final BlockEntity block, final ItemStack stack, @Nullable final Player player) {
+        boolean used = BlockDataProvider.getCapability(block).map(data -> data.useQuality(stack, player)).orElse(false);
+
+        if (used) {
+            block.setChanged();
+        }
+
+        return used;
     }
 }

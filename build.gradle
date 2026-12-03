@@ -174,6 +174,9 @@ dependencies {
     implementation fg.deobf("curse.maven:visual-workbench-500273:6798189") // 8.0.1
     implementation fg.deobf("curse.maven:puzzles-lib-495476:6387081") // 8.1.32
 
+    implementation fg.deobf("curse.maven:hands-on-delight-1790221:9846891") // 1.7.1
+    implementation fg.deobf("curse.maven:diegesis-1790227:9953031") // 1.0.0-beta.21
+
     // Client-only mod
     compileOnly fg.deobf("curse.maven:tooltip-overhaul-1327508:7548782") // 1.4.2
     if (!isServerRun) {
@@ -186,10 +189,12 @@ dependencies {
     /* --- Compatibility (Farmer's Delight addons) --- */
     // https://www.curseforge.com/minecraft/mc-mods/farmers-delight/files/all?page=1&pageSize=20&gameVersionTypeId=1&showAlphaFiles=hide
     implementation fg.deobf("curse.maven:farmers-delight-398521:8083474") // 1.3.2
+
     // Crashes the dedicated server in the development environment (loads 'LocalPlayer')
     compileOnly fg.deobf("curse.maven:miners-delight-plus-689630:5038950") // 1.2.3
+
     if (!isServerRun) {
-        runtimeOnly fg.deobf("curse.maven:miners-delight-plus-689630:5038950")
+//        runtimeOnly fg.deobf("curse.maven:miners-delight-plus-689630:5038950")
     }
 
     implementation fg.deobf("curse.maven:display-delight-1144296:7176651") // 1.4.0
