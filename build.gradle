@@ -113,7 +113,7 @@ dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
     /* --- Compatibility --- */
-    implementation fg.deobf("curse.maven:jade-324717:6855440") // 11.13.2
+    implementation fg.deobf("curse.maven:jade-324717:8479276") // 11.13.3
 
     implementation fg.deobf("curse.maven:fastentitytransfer-828407:5202591") // 1.3.1
 
@@ -121,11 +121,11 @@ dependencies {
     implementation fg.deobf("maven.modrinth:cobweb:6tcgyNkq") // 1.0.1
 
     // https://www.curseforge.com/minecraft/mc-mods/sophisticated-backpacks/files/all?page=1&pageSize=20&version=1.20.1&gameVersionTypeId=1&showAlphaFiles=hide
-    implementation fg.deobf("curse.maven:sophisticated-backpacks-422301:9074417") // 3.26.7.2188
+    implementation fg.deobf("curse.maven:sophisticated-backpacks-422301:9758729") // 3.26.22.2264
     // https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage/files/all?page=1&pageSize=20&version=1.20.1&gameVersionTypeId=1&showAlphaFiles=hide
-    implementation fg.deobf("curse.maven:sophisticated-storage-619320:9074497") // 1.5.1.2153
+    implementation fg.deobf("curse.maven:sophisticated-storage-619320:9922509") // 1.5.25.2254
     // https://www.curseforge.com/minecraft/mc-mods/sophisticated-core/files/all?page=1&pageSize=20&gameVersionTypeId=1&showAlphaFiles=hide
-    implementation fg.deobf("curse.maven:sophisticated-core-618298:9074374") // 1.5.5.2373
+    implementation fg.deobf("curse.maven:sophisticated-core-618298:9893429") // 1.5.42.2509
 
     // Crashes the dedicated server in the development environment (loads 'LocalPlayer')
     compileOnly fg.deobf("curse.maven:toms-storage-378609:6418133") // 1.7.1
@@ -138,8 +138,8 @@ dependencies {
     implementation(fg.deobf("net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}"))
 
     // Not present at runtime - the library cannot find its classes in the development environment
-    compileOnly fg.deobf("curse.maven:wonderful-enchantments-417439:5114391") // 1.10.7
-    compileOnly fg.deobf("curse.maven:majrusz-library-437409:5085683") // 7.0.5
+    compileOnly fg.deobf("curse.maven:wonderful-enchantments-417439:5293997") // 1.10.8
+    compileOnly fg.deobf("curse.maven:majrusz-library-437409:5302100") // 7.0.8
 
     implementation fg.deobf("curse.maven:lets-do-farm-charm-1038103:7088013") // 1.0.14
     implementation fg.deobf("curse.maven:lets-do-vinery-704465:6965751") // 1.4.41
@@ -152,76 +152,76 @@ dependencies {
     implementation fg.deobf("curse.maven:zeta-968868:7335229") // 1.0-31
 
     // Not present at runtime - the jar has no refmap (its mixins fail in the development environment)
-    compileOnly fg.deobf("curse.maven:rightclickharvest-452834:7508764") // 4.6.1
+    compileOnly fg.deobf("curse.maven:rightclickharvest-452834:9751003") // 4.7.2
 
-    implementation fg.deobf("curse.maven:supplementaries-412082:7431873") // 3.1.42
-    implementation fg.deobf("curse.maven:selene-499980:7541536") // 2.16.27
+    implementation fg.deobf("curse.maven:supplementaries-412082:9635391") // 3.1.45
+    implementation fg.deobf("curse.maven:selene-499980:9493250") // 2.16.39
 
     implementation fg.deobf("curse.maven:fastworkbench-288885:5101229") // 8.0.4
-    implementation fg.deobf("curse.maven:placebo-283644:5414631") // 8.6.2
+    implementation fg.deobf("curse.maven:placebo-283644:6274231") // 8.6.3
 
     // Fruitful Fun
-    implementation fg.deobf("curse.maven:fruit-trees-355467:7372142") // 7.8.5
-    implementation fg.deobf("curse.maven:kiwi-303657:7514218") // 11.10.01
-    implementation fg.deobf("curse.maven:lychee-567403:7437062") // 5.1.24
+    implementation fg.deobf("curse.maven:fruit-trees-355467:8571999") // 7.9.1
+    implementation fg.deobf("curse.maven:kiwi-303657:8322142") // 11.10.3
+    implementation fg.deobf("curse.maven:lychee-567403:8030949") // 5.2.1
 
     implementation fg.deobf("curse.maven:collectors-reap-807101:7457274") // 1.5.5
-    implementation fg.deobf("curse.maven:blueprint-382216:6408581") // 7.1.3
+    implementation fg.deobf("curse.maven:blueprint-382216:8827009") // 7.1.5
 
     implementation fg.deobf("curse.maven:smarter-farmers-farmers-replant-491290:6331323") // 2.1.2
-    implementation fg.deobf("curse.maven:selene-499980:7541536") // 2.16.27
+    implementation fg.deobf("curse.maven:selene-499980:9493250") // 2.16.39
 
     implementation fg.deobf("curse.maven:visual-workbench-500273:6798189") // 8.0.1
-    implementation fg.deobf("curse.maven:puzzles-lib-495476:6387081") // 8.1.32
+    implementation fg.deobf("curse.maven:puzzles-lib-495476:9130247") // 8.1.36
 
     implementation fg.deobf("curse.maven:hands-on-delight-1790221:9846891") // 1.7.1
     implementation fg.deobf("curse.maven:diegesis-1790227:9953031") // 1.0.0-beta.21
 
     // Client-only mod
-    compileOnly fg.deobf("curse.maven:tooltip-overhaul-1327508:7548782") // 1.4.2
+    compileOnly fg.deobf("curse.maven:tooltip-overhaul-1327508:9819232") // 2.1.1
     if (!isServerRun) {
-        runtimeOnly fg.deobf("curse.maven:tooltip-overhaul-1327508:7548782")
+        runtimeOnly fg.deobf("curse.maven:tooltip-overhaul-1327508:9819232")
     }
 
     // https://www.curseforge.com/minecraft/mc-mods/kaleidoscope-cookery/files/all?page=1&pageSize=20&version=1.20.1&showAlphaFiles=hide
-    implementation fg.deobf("curse.maven:kaleidoscope-cookery-1309203:9019240") // 1.6.0
+    implementation fg.deobf("curse.maven:kaleidoscope-cookery-1309203:9788729") // 1.7.0
 
     /* --- Compatibility (Farmer's Delight addons) --- */
     // https://www.curseforge.com/minecraft/mc-mods/farmers-delight/files/all?page=1&pageSize=20&gameVersionTypeId=1&showAlphaFiles=hide
-    implementation fg.deobf("curse.maven:farmers-delight-398521:8083474") // 1.3.2
+    implementation fg.deobf("curse.maven:farmers-delight-398521:8765179") // 1.3.4
 
     // Crashes the dedicated server in the development environment (loads 'LocalPlayer')
-    compileOnly fg.deobf("curse.maven:miners-delight-plus-689630:5038950") // 1.2.3
+    compileOnly fg.deobf("curse.maven:miners-delight-plus-689630:8154984") // 1.4.5
 
     if (!isServerRun) {
-//        runtimeOnly fg.deobf("curse.maven:miners-delight-plus-689630:5038950")
+//        runtimeOnly fg.deobf("curse.maven:miners-delight-plus-689630:8154984") // 1.4.5
     }
 
-    implementation fg.deobf("curse.maven:display-delight-1144296:7176651") // 1.4.0
+    implementation fg.deobf("curse.maven:display-delight-1144296:8242933") // 1.7.0
 
     // https://www.curseforge.com/minecraft/mc-mods/minecolonies/files/all?page=1&pageSize=20&version=1.20.1&showAlphaFiles=show
-    compileOnly fg.deobf("curse.maven:minecolonies-245506:8581585") // 1.1.1275
+    compileOnly fg.deobf("curse.maven:minecolonies-245506:9624306") // 1.1.1318
 
-    implementation fg.deobf("curse.maven:vintage-delight-949719:5847856")
+    implementation fg.deobf("curse.maven:vintage-delight-949719:5847856") // 0.1.6
 
     // https://www.curseforge.com/minecraft/mc-mods/corn-delight/files/all?page=1&pageSize=20&version=1.20.1&gameVersionTypeId=1&showAlphaFiles=hide
     implementation fg.deobf("curse.maven:corn-delight-577805:8219677") // 1.2.11
     // https://www.curseforge.com/minecraft/mc-mods/mysterious-mountain-lib/files/all?page=1&pageSize=20&version=1.20.1&gameVersionTypeId=1&showAlphaFiles=hide
-    implementation fg.deobf("curse.maven:mysterious-mountain-lib-368098:7636232") // 1.6.34
+    implementation fg.deobf("curse.maven:mysterious-mountain-lib-368098:9970924") // 1.7.0
 
     /* --- Compatibility Test --- */
-    runtimeOnly fg.deobf("curse.maven:croptopia-415438:4997459") // 3.0.4
+    runtimeOnly fg.deobf("curse.maven:croptopia-415438:8066550") // 4.0.1
     runtimeOnly fg.deobf("curse.maven:epherolib-885449:4889101") // 1.2.0
 
-    runtimeOnly fg.deobf("curse.maven:crate-delight-forge-958291:5881388") // 24.11.06
+    runtimeOnly fg.deobf("curse.maven:crate-delight-forge-958291:8350288") // 26.07.01
 
     // https://www.curseforge.com/minecraft/mc-mods/hearth-and-harvest/files/all?page=1&pageSize=20&version=1.20.1&showAlphaFiles=show
-    runtimeOnly fg.deobf("curse.maven:hearth-and-harvest-1212197:8416048") // 1.0.12b
+    runtimeOnly fg.deobf("curse.maven:hearth-and-harvest-1212197:9339682") // 1.4.3
 
     // https://www.curseforge.com/minecraft/mc-mods/crafting-tweaks/files/all?page=1&pageSize=20&version=1.20.1&gameVersionTypeId=1&showAlphaFiles=show
 //    runtimeOnly fg.deobf("curse.maven:crafting-tweaks-233071:8019501") // 18.2.9
     // https://www.curseforge.com/minecraft/mc-mods/balm/files/all?page=1&pageSize=20&version=1.20.1&gameVersionTypeId=1&showAlphaFiles=show
-//    runtimeOnly fg.deobf("curse.maven:balm-531761:8545415") // 7.3.42
+//    runtimeOnly fg.deobf("curse.maven:balm-531761:8969708") // 7.3.44
 
     // https://www.curseforge.com/minecraft/mc-mods/ftb-ultimine-forge/files/all?page=1&pageSize=20&version=1.20.1&gameVersionTypeId=1&showAlphaFiles=show
     runtimeOnly fg.deobf("curse.maven:ftb-ultimine-forge-386134:7880472") // 2001.1.8
@@ -232,7 +232,7 @@ dependencies {
 
     /* --- Test --- */
     implementation fg.deobf("curse.maven:appleskin-248787:4770828")
-    implementation fg.deobf("curse.maven:jei-238222:6075247") // 15.20.0.106
+    implementation fg.deobf("curse.maven:jei-238222:8778011") // 15.56.0.205
 
     /* --- Mixin Configuration --- */
     implementation(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixin_extras_version}"))
