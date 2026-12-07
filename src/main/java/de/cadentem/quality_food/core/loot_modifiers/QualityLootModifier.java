@@ -9,10 +9,13 @@ import de.cadentem.quality_food.util.QualityUtils;
 import de.cadentem.quality_food.util.Utils;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
@@ -51,14 +54,21 @@ public class QualityLootModifier extends LootModifier {
         BlockState state = context.getParamOrNull(LootContextParams.BLOCK_STATE);
         Vec3 origin = context.getParamOrNull(LootContextParams.ORIGIN);
 
+        ServerLevel level = context.getLevel();
+
         BlockPos position;
         BlockState farmland;
         Quality quality;
 
         if (origin != null) {
             position = BlockPos.containing(origin);
-            farmland = context.getLevel().getBlockState(position.below());
-            quality = LevelData.get(context.getLevel(), position, true);
+
+            BlockPos below = position.below();
+            // Avoids retrieving chunks from the world gen thread, which could cause deadlocks
+            LevelChunk chunk = level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(below.getX()), SectionPos.blockToSectionCoord(below.getZ()));
+            farmland = chunk != null ? chunk.getBlockState(below) : null;
+
+            quality = LevelData.get(level, position, true);
         } else {
             position = null;
             farmland = null;
@@ -67,10 +77,10 @@ public class QualityLootModifier extends LootModifier {
 
         generatedLoot.stream().filter(Utils::isValidItem).forEach(stack -> {
             if (state != null && position != null) {
-                QualityUtils.applyHarvestQuality(stack, state, quality, playerReference, farmland, context.getLevel().registryAccess());
+                QualityUtils.applyHarvestQuality(stack, state, quality, playerReference, farmland, level.registryAccess());
                 lastProcessedPosition = position;
             } else {
-                QualityUtils.applyQuality(stack, playerReference, ServerConfig.MAX_NATURAL_LOOT_QUALITY_LEVEL.get(), context.getLevel().registryAccess());
+                QualityUtils.applyQuality(stack, playerReference, ServerConfig.MAX_NATURAL_LOOT_QUALITY_LEVEL.get(), level.registryAccess());
             }
         });
 
