@@ -70,14 +70,14 @@ dependencies {
     compileOnly "curse.maven:cobweb-968456:7355650" // 1.4.0
 
     // https://www.curseforge.com/minecraft/mc-mods/sophisticated-backpacks/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    implementation "curse.maven:sophisticated-backpacks-422301:8238750" // 3.25.58.1880
+    implementation "curse.maven:sophisticated-backpacks-422301:10219337" // 3.26.27.2292
     // https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    implementation "curse.maven:sophisticated-storage-619320:8238761" // 1.5.58.1835
+    implementation "curse.maven:sophisticated-storage-619320:10610931" // 1.6.32.2295
     // https://www.curseforge.com/minecraft/mc-mods/sophisticated-core/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    implementation "curse.maven:sophisticated-core-618298:8238703" // 1.4.54.2004
+    implementation "curse.maven:sophisticated-core-618298:10610679" // 1.5.53.2551
 
     // https://www.curseforge.com/minecraft/mc-mods/toms-storage/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    compileOnly "curse.maven:toms-storage-378609:7917007" // 2.3.2
+    compileOnly "curse.maven:toms-storage-378609:8769956" // 2.4.2
 
     // https://www.curseforge.com/minecraft/mc-mods/create/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
     implementation "curse.maven:create-328085:7963363" // 6.0.10
@@ -87,32 +87,35 @@ dependencies {
 //    compileOnly fg.deobf("curse.maven:majrusz-library-437409:5085683") // 7.0.5
 
     // https://www.curseforge.com/minecraft/mc-mods/lets-do-farm-charm/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    implementation "curse.maven:lets-do-farm-charm-1038103:7959521" // 1.1.22
+    implementation "curse.maven:lets-do-farm-charm-1038103:10130911" // 1.1.31
+    // https://www.curseforge.com/minecraft/mc-mods/lets-do-foundation/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=show
+    implementation "curse.maven:lets-do-foundation-1733606:10535880" // 1.1.3
     // https://www.curseforge.com/minecraft/mc-mods/lets-do-vinery/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    implementation "curse.maven:lets-do-vinery-704465:7539914" // 1.5.3
+    implementation "curse.maven:lets-do-vinery-704465:10520389" // 1.5.7
     // https://www.curseforge.com/minecraft/mc-mods/lets-do-herbal-brews/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    implementation "curse.maven:lets-do-herbal-brews-951221:7657017" // 1.1.3
+    implementation "curse.maven:lets-do-herbal-brews-951221:8918021" // 1.1.4
     implementation "curse.maven:do-api-864599:5730908" // 1.3.0
     implementation "curse.maven:architectury-api-419699:5786327" // 13.0.8
 
     // https://www.curseforge.com/minecraft/mc-mods/quark/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    compileOnly "curse.maven:quark-243121:8146177" // 4.1-480
+    compileOnly "curse.maven:quark-243121:10608123" // 4.1-491
     // https://www.curseforge.com/minecraft/mc-mods/zeta/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    compileOnly "curse.maven:zeta-968868:7980010" // 1.1-40
+    compileOnly "curse.maven:zeta-968868:9804404" // 1.1-41
 
     // https://www.curseforge.com/minecraft/mc-mods/rightclickharvest/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    compileOnly "curse.maven:rightclickharvest-452834:7508749" // 4.6.1
+    compileOnly "curse.maven:rightclickharvest-452834:9750983" // 4.7.2
     compileOnly "curse.maven:architectury-api-419699:5786327" // 13.0.8
     compileOnly "curse.maven:jamlib-623764:6421954" // 1.3.5
 
     // https://www.curseforge.com/minecraft/mc-mods/supplementaries/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    compileOnly "curse.maven:supplementaries-412082:8194573" // 3.6.7
-    compileOnly "curse.maven:selene-499980:7522321" // 2.29.16
+    compileOnly "curse.maven:supplementaries-412082:10616413" // 4.1.9
+    // https://www.curseforge.com/minecraft/mc-mods/selene/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=show
+    compileOnly "curse.maven:selene-499980:10616373" // 3.9.9
 
     // https://www.curseforge.com/minecraft/mc-mods/fastworkbench/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
     compileOnly "curse.maven:fastworkbench-288885:6751534" // 9.1.3
     // https://www.curseforge.com/minecraft/mc-mods/placebo/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    compileOnly "curse.maven:placebo-283644:6926281" // 9.9.1
+    compileOnly "curse.maven:placebo-283644:9153039" // 9.9.4
 
     // Fruitful Fun 🍊
 //    compileOnly fg.deobf("curse.maven:fruit-trees-355467:7372142") // 7.8.5
@@ -126,46 +129,50 @@ dependencies {
     compileOnly "curse.maven:smarter-farmers-farmers-replant-491290:7120722" // 2.2.4
     compileOnly "curse.maven:selene-499980:7522321" // 2.29.16
 
-    compileOnly "curse.maven:visual-workbench-500273:6798196" // 21.1.1
+    // https://www.curseforge.com/minecraft/mc-mods/visual-workbench/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=show
+    compileOnly "curse.maven:visual-workbench-500273:8793655" // 21.1.2
     compileOnly "curse.maven:puzzles-lib-495476:7140307" // 21.1.39
 
     // https://www.curseforge.com/minecraft/mc-mods/tooltip-overhaul/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    compileOnly "curse.maven:tooltip-overhaul-1327508:7907475" // 1.4.4
+    compileOnly "curse.maven:tooltip-overhaul-1327508:10264988" // 2.2.0
 
     // https://www.curseforge.com/minecraft/mc-mods/kaleidoscope-cookery/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    implementation "curse.maven:kaleidoscope-cookery-1309203:9019242" // 1.6.0
+    implementation "curse.maven:kaleidoscope-cookery-1309203:10597292" // 1.8.0
 
     /* --- Compatibility (Farmer's Delight addons) --- */
     // https://www.curseforge.com/minecraft/mc-mods/farmers-delight/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    implementation "curse.maven:farmers-delight-398521:8083481" // 1.3.2
+    implementation "curse.maven:farmers-delight-398521:8765184" // 1.3.4
 
     // https://www.curseforge.com/minecraft/mc-mods/miners-delight-plus/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
     compileOnly "curse.maven:miners-delight-plus-689630:8011049" // 1.4.5
     compileOnly "curse.maven:lodestone-616457:7264731" // 1.8.2
 
     // https://www.curseforge.com/minecraft/mc-mods/display-delight/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    compileOnly "curse.maven:display-delight-1144296:8188789" // 1.6.1
+    compileOnly "curse.maven:display-delight-1144296:8242893" // 1.7.0
 
     // https://www.curseforge.com/minecraft/mc-mods/corn-delight/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
     implementation "curse.maven:corn-delight-577805:8021963" // 1.2.10
     // https://www.curseforge.com/minecraft/mc-mods/mysterious-mountain-lib/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    implementation "curse.maven:mysterious-mountain-lib-368098:7878548" // 1.2.15
+    implementation "curse.maven:mysterious-mountain-lib-368098:9641628" // 1.3.16
 
     /* --- Compatibility Test --- */
-    implementation "curse.maven:croptopia-415438:6788725" // 4.2.1
+    // https://www.curseforge.com/minecraft/mc-mods/croptopia/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=show
+    implementation "curse.maven:croptopia-415438:7958876" // 4.2.4
     implementation "curse.maven:epherolib-885449:5872111" // 1.2.0
 
-    implementation "curse.maven:crate-delight-forge-958291:7024451" // 25.09.22
+    // https://www.curseforge.com/minecraft/mc-mods/crate-delight-forge/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=show
+    implementation "curse.maven:crate-delight-forge-958291:8350308" // 26.07.01
 
-    implementation "curse.maven:hearth-and-harvest-1212197:8837088" // 1.3.4
+    // https://www.curseforge.com/minecraft/mc-mods/hearth-and-harvest/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=show
+    implementation "curse.maven:hearth-and-harvest-1212197:10583717" // 1.5.0
 
     // https://www.curseforge.com/minecraft/mc-mods/vintage-delight-kots/files/all?page=1&pageSize=20&showAlphaFiles=hide
-    implementation "curse.maven:vintage-delight-kots-1569514:8338764"
+    implementation "curse.maven:vintage-delight-kots-1569514:9350645" // 0.3.3
 
 //    implementation fg.deobf("curse.maven:vintage-delight-949719:5847856")
 
     // https://www.curseforge.com/minecraft/mc-mods/minecolonies/files/all?page=1&pageSize=20&version=1.21.1&showAlphaFiles=show
-    compileOnly "curse.maven:minecolonies-245506:9058295" // 1.1.1403
+    compileOnly "curse.maven:minecolonies-245506:10564905" // 1.1.1457
 
     /* --- Test --- */
     implementation "curse.maven:appleskin-248787:7517379" // 3.0.8

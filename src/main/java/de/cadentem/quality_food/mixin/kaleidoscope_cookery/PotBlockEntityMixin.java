@@ -19,7 +19,7 @@ public abstract class PotBlockEntityMixin {
 
     // TODO :: unsure if there is a good way to consider the quality of the carrier (e.g. cooked rice)
     //         since the quality application happens on input and carrier is only known when result is taken
-    @Inject(method = "applyFlexRecipe", at = @At(value = "INVOKE", target = "Lcom/github/ysbbbbbb/kaleidoscopecookery/item/quality/QualityUtils;setQuality(Lnet/minecraft/world/item/ItemStack;Lcom/github/ysbbbbbb/kaleidoscopecookery/item/quality/Quality;)V", shift = At.Shift.BY, by = 2))
+    @Inject(method = "applyFlexRecipe", at = @At(value = "INVOKE", target = "Lcom/github/ysbbbbbb/kaleidoscopecookery/item/quality/QualityEvaluator;evaluate(Ljava/util/List;Ljava/util/List;Lnet/minecraft/resources/ResourceLocation;J)Lcom/github/ysbbbbbb/kaleidoscopecookery/item/quality/Quality;", shift = At.Shift.BY, by = 2))
     private void quality_food$applyQuality(final Level level, final SimpleInput input, final RecipeHolder<?> recipe, final CallbackInfo callback) {
         QualityUtils.applyQuality(result, input.getInputs(), null, level.registryAccess());
     }

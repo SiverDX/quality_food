@@ -42,7 +42,6 @@
     "create.RecipeTrieFinderMixin",
     "create.SawBlockEntityMixin",
     "farm_and_charm.ClimbingCropBlockMixin",
-    "farm_and_charm.EffectFoodBlockMixin",
     "farm_and_charm.FoodBlockMixin",
     "farm_and_charm.StrawberryCropBlockMixin",
     "farm_and_charm.TomatoCropBlockMixin",
