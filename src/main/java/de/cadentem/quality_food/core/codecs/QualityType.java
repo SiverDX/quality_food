@@ -87,6 +87,14 @@ public record QualityType(
      * @param stack Used to determine which effects are applicable for this quality
      */
     public static Quality createQuality(final Holder<QualityType> holder, final ItemStack stack) {
+        return createQuality(holder, stack, RANDOM);
+    }
+
+    /**
+     * @param stack Used to determine which effects are applicable for this quality
+     * @param random Used to roll the effects (e.g. a seeded source for deterministic results)
+     */
+    public static Quality createQuality(final Holder<QualityType> holder, final ItemStack stack, final RandomSource random) {
         List<FoodProperties.PossibleEffect> effectsToApply = null;
         QualityType type = holder.value();
 
@@ -96,7 +104,7 @@ public record QualityType(
             for (Effect configuration : type.effects().get()) {
                 if (configuration.test(stack)) {
                     for (ChanceEffect chanceEffect : configuration.effects()) {
-                        if (chanceEffect.chance() > 0 && RANDOM.nextDouble() < chanceEffect.chance()) {
+                        if (chanceEffect.chance() > 0 && random.nextDouble() < chanceEffect.chance()) {
                             effectsToApply.add(chanceEffect.effect());
                         }
                     }

@@ -10,9 +10,11 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.CommonHooks;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -58,6 +60,11 @@ public record Quality(ResourceLocation type, int level, Optional<List<FoodProper
     }
 
     public static Quality getRandom(final ItemStack stack, int level) {
+        return getRandom(stack, level, null);
+    }
+
+    /** @param random Used to select the type (and roll its effects) - if 'null' a non-deterministic source is used */
+    public static Quality getRandom(final ItemStack stack, int level, @Nullable final RandomSource random) {
         HolderLookup.RegistryLookup<QualityType> lookup = CommonHooks.resolveLookup(QFComponents.QUALITY_TYPE_REGISTRY);
 
         if (lookup == null) {
@@ -76,7 +83,11 @@ public record Quality(ResourceLocation type, int level, Optional<List<FoodProper
             return Quality.NONE;
         }
 
-        Collections.shuffle(types);
-        return QualityType.createQuality(types.getFirst(), stack);
+        if (random == null) {
+            Collections.shuffle(types);
+            return QualityType.createQuality(types.getFirst(), stack);
+        }
+
+        return QualityType.createQuality(types.get(random.nextInt(types.size())), stack, random);
     }
 }

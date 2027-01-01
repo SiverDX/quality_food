@@ -23,10 +23,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import vectorwing.farmersdelight.common.block.WildCropBlock;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 public class QualityUtils {
@@ -37,6 +39,14 @@ public class QualityUtils {
      * Quality depends on the average weight of the quality from the ingredients
      */
     public static void applyQuality(final ItemStack stack, final Collection<ItemStack> ingredients, @Nullable final Player player, final RegistryAccess access) {
+        applyQuality(stack, ingredients, player, access, RANDOM);
+    }
+
+    /**
+     * Same as {@link QualityUtils#applyQuality(ItemStack, Collection, Player, RegistryAccess)} but with a specific random source <br>
+     * Used for deterministic rolls (e.g. the crafting preview, see {@link de.cadentem.quality_food.core.crafting.CraftingQuality})
+     */
+    public static void applyQuality(final ItemStack stack, final Collection<ItemStack> ingredients, @Nullable final Player player, final RegistryAccess access, final RandomSource random) {
         double totalWeight = 0;
         int validIngredients = 0;
 
@@ -70,7 +80,7 @@ public class QualityUtils {
             double chance = type.value().chance() + QualityUtils.calculateChance(type.value(), averageWeight);
             chance = Modification.luck(player).apply(chance);
 
-            if (chance > 0 && chance >= RANDOM.nextDouble()) {
+            if (chance > 0 && chance >= random.nextDouble()) {
                 selected = type;
             }
         }
@@ -79,7 +89,7 @@ public class QualityUtils {
             return;
         }
 
-        QualityUtils.applyQuality(stack, QualityType.createQuality(selected, stack));
+        QualityUtils.applyQuality(stack, QualityType.createQuality(selected, stack, random));
     }
 
     /**
@@ -274,6 +284,14 @@ public class QualityUtils {
     }
 
     public static void handleConversion(@NotNull final ItemStack result, @NotNull final Container container, @Nullable final RecipeHolder<?> recipe, @Nullable final RegistryAccess access) {
+        handleConversion(result, getItems(container), recipe, access, null);
+    }
+
+    /**
+     * Storage conversions (and configured recipes) keep the quality of the ingredients
+     * @param random Used to select the quality type (and roll its effects) - if 'null' a non-deterministic source is used
+     */
+    public static void handleConversion(@NotNull final ItemStack result, @NotNull final List<ItemStack> ingredients, @Nullable final RecipeHolder<?> recipe, @Nullable final RegistryAccess access, @Nullable final RandomSource random) {
         boolean shouldRetainQuality = ServerConfig.isRetainQualityRecipe(recipe, access);
         StorageRecipeCache.Entry storage = StorageRecipeCache.get(recipe);
 
@@ -281,8 +299,8 @@ public class QualityUtils {
             return;
         }
 
-        ContainerData data = getContainerData(container);
-        Quality quality = getQuality(data.qualities(), data.relevantItemCount(), result);
+        ContainerData data = getContainerData(ingredients);
+        Quality quality = getQuality(data.qualities(), data.relevantItemCount(), result, random);
 
         if (quality.level() <= 0) {
             return;
@@ -293,6 +311,40 @@ public class QualityUtils {
         } else if (data.relevantItemCount() == (storage.packing() ? storage.size() : 1)) {
             applyQuality(result, quality);
         }
+    }
+
+    /** The result keeps the (lowest) quality of the ingredients (e.g. cooking on a campfire) */
+    public static void retainQuality(final ItemStack result, final List<ItemStack> ingredients) {
+        ContainerData data = getContainerData(ingredients);
+
+        if (data.relevantItemCount() == 0) {
+            return;
+        }
+
+        // Ingredients without quality would result in no quality
+        if (data.qualities().keySet().stream().anyMatch(level -> level <= 0)) {
+            return;
+        }
+
+        data.qualities().keySet().stream().min(Integer::compareTo).ifPresent(level -> {
+            for (ItemStack ingredient : ingredients) {
+                Quality quality = getQuality(ingredient);
+
+                if (Utils.isValidItem(ingredient) && quality.level() == level) {
+                    // Use the type of the ingredient (with the effects rolled for the result)
+                    applyQuality(result, QualityType.createQuality(quality.getType(), result));
+                    return;
+                }
+            }
+        });
+    }
+
+    /**
+     * Counts how often each quality is present in the ingredients (keyed by {@link Quality#level()}) <br>
+     * Only items quality can be applied to are considered
+     */
+    public static Map<Integer, Integer> countQualities(final List<ItemStack> ingredients) {
+        return getContainerData(ingredients).qualities();
     }
 
     public static double calculateChance(final QualityType quality, final double averageWeight) {
@@ -310,20 +362,28 @@ public class QualityUtils {
      */
     private record ContainerData(int relevantItemCount, HashMap<Integer, Integer> qualities) {}
 
-    private static ContainerData getContainerData(final Container container) {
-        // Collect the number of qualities present for all items in the container
+    private static List<ItemStack> getItems(final Container container) {
+        List<ItemStack> items = new ArrayList<>(container.getContainerSize());
+
+        for (int i = 0; i < container.getContainerSize(); i++) {
+            items.add(container.getItem(i));
+        }
+
+        return items;
+    }
+
+    private static ContainerData getContainerData(final List<ItemStack> ingredients) {
+        // Collect the number of qualities present for all relevant items
         // TODO :: hashmap of resourcekey to differentiate qualities of the same level?
         HashMap<Integer, Integer> qualities = new HashMap<>();
         int relevantItemCount = 0;
 
-        for (int i = 0; i < container.getContainerSize(); i++) {
-            ItemStack containerStack = container.getItem(i);
-
-            if (!Utils.isValidItem(containerStack)) {
+        for (ItemStack ingredient : ingredients) {
+            if (!Utils.isValidItem(ingredient)) {
                 continue;
             }
 
-            qualities.merge(QualityUtils.getQuality(containerStack).level(), 1, Integer::sum);
+            qualities.merge(QualityUtils.getQuality(ingredient).level(), 1, Integer::sum);
             relevantItemCount++;
         }
 
@@ -331,7 +391,7 @@ public class QualityUtils {
     }
 
     /** Get the most fitting quality (if all items are diamond -> diamond / if 3 are diamond and 6 are gold -> gold) */
-    private static Quality getQuality(final HashMap<Integer, Integer> qualities, int itemCount, final ItemStack result) {
+    private static Quality getQuality(final HashMap<Integer, Integer> qualities, int itemCount, final ItemStack result, @Nullable final RandomSource random) {
         if (itemCount == 0) {
             return Quality.NONE;
         }
@@ -345,7 +405,7 @@ public class QualityUtils {
                 // Could result in different effects
                 // But the same quality cannot be guaranteed
                 // When multiple ingredients are present
-                return Quality.getRandom(result, level);
+                return Quality.getRandom(result, level, random);
             }
         }
 

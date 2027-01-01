@@ -3,16 +3,11 @@ package de.cadentem.quality_food.util;
 import de.cadentem.quality_food.compat.Compat;
 import de.cadentem.quality_food.core.attachments.AttachmentHandler;
 import de.cadentem.quality_food.core.attachments.BlockData;
-import de.cadentem.quality_food.core.attachments.LevelData;
-import de.cadentem.quality_food.core.codecs.Quality;
 import de.cadentem.quality_food.core.codecs.QualityType;
 import de.cadentem.quality_food.data.QFBlockTags;
 import de.cadentem.quality_food.data.QFItemTags;
-import de.cadentem.quality_food.network.SyncCookingParticles;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import de.cadentem.quality_food.core.cooking.CookingParticles;
 import net.minecraft.core.Holder;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
@@ -22,7 +17,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.ribs.vintagedelight.block.CheeseMoldBlock;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
@@ -95,52 +89,6 @@ public class Utils {
         return false;
     }
 
-    public static void sendParticles(final ServerLevel serverLevel, final BlockEntity furnace, final BlockPos position) {
-        int tickOffset = serverLevel.getRandom().nextInt(-3, 3);
-
-        if (serverLevel.getGameTime() % (10 + tickOffset) == 0) {
-            BlockData data = furnace.getData(AttachmentHandler.BLOCK_DATA);
-            double queueSize = data.getQueueSize();
-
-            if (queueSize > 0) {
-                PacketDistributor.sendToPlayersNear(serverLevel, null, position.getX(), position.getY(), position.getZ(), 64, new SyncCookingParticles(position, queueSize));
-            }
-        }
-    }
-
-    /**
-     * Store quality of a crop that has grown in another direction
-     * @param grown The new state
-     * @param position The position of the base crop (not the newly grown position), to retrieve the current quality
-     * @param direction The position in which the crop grows
-     */
-    public static void storeQuality(final BlockState grown, final ServerLevel accessor, final BlockPos position, final Direction direction) {
-        storeQuality(grown, accessor, position, position.relative(direction), 1);
-    }
-
-    public static void storeQuality(final BlockState grown, final ServerLevel accessor, final BlockPos position, final BlockPos grownPosition) {
-        storeQuality(grown, accessor, position, grownPosition, 1);
-    }
-
-    /**
-     * Used to store quality to a new position (based on the quality of the passed position) <br>
-     * Usually used to store quality to a crop which has a higher height than 1 when growing
-     */
-    public static void storeQuality(final BlockState grown, final ServerLevel level, final BlockPos position, final BlockPos grownPosition, double chance) {
-        if (Utils.isValidBlock(grown.getBlock())) {
-            LevelData data = level.getData(AttachmentHandler.LEVEL_DATA);
-            Quality quality = data.get(position);
-
-            if (Math.random() > chance) {
-                quality = Quality.getRandom(ItemStack.EMPTY, quality.level() - 1);
-            }
-
-            if (/* Don't apply PLAYER_PLACED */ quality.level() > 0) {
-                data.set(grownPosition, quality);
-            }
-        }
-    }
-
     /**
      * Collects quality-applicable items from the given inventory
      * @param maxSlotCheck To determine up to which slot the items should be considered
@@ -200,16 +148,39 @@ public class Utils {
         BlockData data = blockEntity.getData(AttachmentHandler.BLOCK_DATA);
 
         for (int i = 0; i < resultStackSize; i++) {
-            data.addQualityEntry(qualities.stream().findFirst().orElse(Holder.direct(QualityType.NONE)), qualityBonus);
+            data.addQualityEntry(qualities.stream().findFirst().orElse(Holder.direct(QualityType.NONE)), qualityBonus, result.getItem());
         }
 
         blockEntity.setChanged();
+        CookingParticles.track(blockEntity);
     }
 
-    public static void useQuality(final BlockEntity block, final ItemStack stack, @Nullable final Player player) {
-        BlockData data = block.getData(AttachmentHandler.BLOCK_DATA);
-        //noinspection DataFlowIssue -> level is present
-        data.useQuality(stack, player, block.getLevel());
-        block.setChanged();
+    /**
+     * Applies the stored cooking quality to the (taken out) result
+     * @return 'true' if stored cooking entries were used
+     */
+    public static boolean useQuality(final BlockEntity block, final ItemStack stack, @Nullable final Player player) {
+        BlockData data = getBlockData(block);
+
+        if (data == null || block.getLevel() == null) {
+            return false;
+        }
+
+        boolean used = data.useQuality(stack, player, block.getLevel());
+
+        if (used) {
+            block.setChanged();
+        }
+
+        return used;
+    }
+
+    /** @return The stored cooking data of the block entity (without creating it) */
+    public static @Nullable BlockData getBlockData(final BlockEntity block) {
+        if (!block.hasData(AttachmentHandler.BLOCK_DATA)) {
+            return null;
+        }
+
+        return block.getData(AttachmentHandler.BLOCK_DATA);
     }
 }

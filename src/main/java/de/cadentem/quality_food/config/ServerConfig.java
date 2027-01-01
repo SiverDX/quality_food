@@ -44,6 +44,8 @@ public class ServerConfig {
     public static final ModConfigSpec.DoubleValue CHILD_POTENTIAL_RANDOM_FACTOR_AMOUNT;
     public static final ModConfigSpec.DoubleValue CHILD_POTENTIAL_GROWTH_MULTIPLIER;
     public static final ModConfigSpec.IntValue ANIMAL_POTENTIAL_IMPACT;
+    public static final ModConfigSpec.DoubleValue GROWTH_RETAIN_CHANCE;
+    public static final ModConfigSpec.DoubleValue SPREAD_RETAIN_CHANCE;
     public static final ModConfigSpec.IntValue MAX_NATURAL_HARVEST_QUALITY_LEVEL;
     public static final ModConfigSpec.IntValue MAX_NATURAL_LOOT_QUALITY_LEVEL;
 
@@ -77,6 +79,12 @@ public class ServerConfig {
         CHILD_POTENTIAL_RANDOM_FACTOR_AMOUNT = BUILDER.comment("A random value between 0 and this amount is added to the base percentage").defineInRange("child_potential_random_factor_amount", 0.3, 0, 1);
         CHILD_POTENTIAL_GROWTH_MULTIPLIER = BUILDER.comment("Multiplier on the potential gained through feeding a child (usually children can be fed more often)").defineInRange("child_potential_growth_multiplier", 0.2, 0, 1);
         ANIMAL_POTENTIAL_IMPACT = BUILDER.comment("Defines how much the potential (0 - 1) of an animal increases the odds for quality (e.g. at 49 a potential of 1 results in a 50 times higher odds)").defineInRange("animal_potential_impact", 49, 0, 1000);
+        BUILDER.pop();
+
+        BUILDER.push("Growth");
+        String growthComment = "Quality crops which place additional blocks (e.g. stems placing melons, sugar cane growing upwards) pass their quality on - if the chance fails the quality is lowered by one level";
+        GROWTH_RETAIN_CHANCE = BUILDER.comment(growthComment + "\nChance to keep the quality when the new block is directly next to the crop (e.g. melon, sugar cane, tomato vine)").defineInRange("growth_retain_chance", 1d, 0, 1);
+        SPREAD_RETAIN_CHANCE = BUILDER.comment("Chance to keep the quality when the new block is further away from the crop (e.g. wild crops spreading through bone meal)").defineInRange("spread_retain_chance", 0.25d, 0, 1);
         BUILDER.pop();
 
         BUILDER.push("Balance");

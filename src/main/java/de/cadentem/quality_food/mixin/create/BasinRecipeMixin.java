@@ -4,10 +4,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
 import com.simibubi.create.content.processing.basin.BasinRecipe;
 import de.cadentem.quality_food.compat.create.RecipeMapping;
-import de.cadentem.quality_food.config.ServerConfig;
-import de.cadentem.quality_food.util.QualityUtils;
-import de.cadentem.quality_food.util.Utils;
-import net.minecraft.core.RegistryAccess;
+import de.cadentem.quality_food.core.recipe.RecipeQuality;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
@@ -70,12 +67,7 @@ public abstract class BasinRecipeMixin {
             return;
         }
 
-        RegistryAccess access = basin.getLevel().registryAccess();
-        QualityUtils.handleConversion(result, container, holder, access);
-
-        if (!QualityUtils.hasQuality(result) && !ServerConfig.isNoQualityRecipe(holder, access)) {
-            QualityUtils.applyQuality(result, Utils.collectIngredients(container, container::getContainerSize), null, access);
-        }
+        RecipeQuality.apply(result, container, holder, basin.getLevel().registryAccess(), null);
     }
 
     /**

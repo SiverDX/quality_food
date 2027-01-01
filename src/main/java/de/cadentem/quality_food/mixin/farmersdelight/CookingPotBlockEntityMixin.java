@@ -1,34 +1,25 @@
 package de.cadentem.quality_food.mixin.farmersdelight;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import de.cadentem.quality_food.core.context.InteractionContext;
 import de.cadentem.quality_food.util.Utils;
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import vectorwing.farmersdelight.common.block.entity.CookingPotBlockEntity;
 import vectorwing.farmersdelight.common.crafting.CookingPotRecipe;
 
+/** Store the quality of the ingredients (it's applied when the result is taken out, see {@link de.cadentem.quality_food.core.cooking.CookingOutput}) */
 @Mixin(value = CookingPotBlockEntity.class)
 public abstract class CookingPotBlockEntityMixin {
     @Shadow @Final private ItemStackHandler inventory;
 
-    /** Display particles to show how much quality the block has stored */
-    @Inject(method = "cookingTick", at = @At("TAIL"), remap = false)
-    private static void quality_food$handleParticles(final Level level, final BlockPos position, final BlockState state, final CookingPotBlockEntity blockEntity, final CallbackInfo callback) {
-        if (level instanceof ServerLevel serverLevel) {
-            Utils.sendParticles(serverLevel, blockEntity, position);
-        }
-    }
 
     /** Increment quality after cooking an item */
     @ModifyVariable(method = "processCooking", at = @At(value = "STORE"), name = "resultStack")
@@ -38,5 +29,22 @@ public abstract class CookingPotBlockEntityMixin {
         }
 
         return resultStack;
+    }
+
+    /**
+     * A single serving taken directly from the meal slot (right-click with a bowl, or other mods which serve the meal) <br>
+     * This bypasses the output slot of the menu
+     */
+    @ModifyReturnValue(method = "useHeldItemOnMeal", at = @At("RETURN"))
+    private ItemStack quality_food$applyQuality(final ItemStack serving) {
+        if (serving.isEmpty()) {
+            return serving;
+        }
+
+        InteractionContext context = InteractionContext.get();
+        Player player = context != null ? context.player() : null;
+        Utils.useQuality((CookingPotBlockEntity) (Object) this, serving, player);
+
+        return serving;
     }
 }

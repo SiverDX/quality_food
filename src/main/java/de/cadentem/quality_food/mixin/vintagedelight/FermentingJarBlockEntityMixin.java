@@ -3,8 +3,6 @@ package de.cadentem.quality_food.mixin.vintagedelight;
 import com.llamalad7.mixinextras.sugar.Local;
 import de.cadentem.quality_food.util.Utils;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,11 +33,4 @@ public abstract class FermentingJarBlockEntityMixin extends BlockEntity {
         Utils.incrementQuality(this, Utils.collectIngredients(itemHandler, () -> 5), recipe.getResultItem(level.registryAccess()));
     }
 
-    /** Display particles to show how much quality the block has stored */
-    @Inject(method = "tick", at = @At("TAIL"))
-    private void quality_food$handleParticles(final Level level, final BlockPos position, final BlockState state, final CallbackInfo callback) {
-        if (level instanceof ServerLevel serverLevel) {
-            Utils.sendParticles(serverLevel, this, position);
-        }
-    }
 }
