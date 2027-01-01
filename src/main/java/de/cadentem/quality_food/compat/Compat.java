@@ -54,7 +54,7 @@ public class Compat {
         VINERY("vinery"),
         FARMERSDELIGHT("farmersdelight"),
         SUPPLEMENTARIES("supplementaries"),
-        HARVEST_WITH_EASE("harvestwithease"),
+        HARVEST_WITH_EASE("harvest_with_ease"),
         FRUITFUL_FUN("fruitfulfun"),
         CRATE_DELIGHT("cratedelight"),
         COLLECTORS_REAP("collectorsreap"),

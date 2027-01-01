@@ -184,7 +184,7 @@ dependencies {
     }
 
     // https://www.curseforge.com/minecraft/mc-mods/kaleidoscope-cookery/files/all?page=1&pageSize=20&version=1.20.1&showAlphaFiles=hide
-    implementation fg.deobf("curse.maven:kaleidoscope-cookery-1309203:9788729") // 1.7.0
+    implementation fg.deobf("curse.maven:kaleidoscope-cookery-1309203:10597287") // 1.8.0
 
     /* --- Compatibility (Farmer's Delight addons) --- */
     // https://www.curseforge.com/minecraft/mc-mods/farmers-delight/files/all?page=1&pageSize=20&gameVersionTypeId=1&showAlphaFiles=hide
