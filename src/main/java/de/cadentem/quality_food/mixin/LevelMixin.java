@@ -3,7 +3,6 @@ package de.cadentem.quality_food.mixin;
 import com.llamalad7.mixinextras.sugar.Local;
 import de.cadentem.quality_food.core.attachments.LevelData;
 import de.cadentem.quality_food.core.context.GrowthContext;
-import de.cadentem.quality_food.util.Utils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -13,14 +12,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Remove stored quality if the quality block is removed (and retain it when the block only changes its state, e.g. crop age) */
+/** Remove stored quality if the quality block is removed (and retain it when the block only changes its state, e.g. crop age, or turns into another plant) */
 @Mixin(Level.class)
 public abstract class LevelMixin {
     @ModifyVariable(method = "setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;getLightBlock(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)I", shift = At.Shift.AFTER), argsOnly = true)
     private BlockState quality_food$removeQuality(final BlockState newState, @Local(argsOnly = true) final BlockPos position, @Local(ordinal = 1) final BlockState oldState) {
-        // TODO :: Check if old and new are valid for conversion (crop growth e.g.)
-        //         If not, don't retain quality
-
         // The old block does not have to be a valid block - some blocks (e.g. fruit leaves) can store quality as well
         // State changes of the same block (e.g. filling the cheese mold) keep the quality
         if (oldState.getBlock() == newState.getBlock()) {
@@ -33,7 +29,9 @@ public abstract class LevelMixin {
             return newState;
         }
 
-        if (!Utils.isValidBlock(newState.getBlock())) {
+        // Plants can turn into a different block while growing (e.g. climbing tomatoes turning into their body / rope variant)
+        // Same check as for the entries loaded from the save (see 'LevelData#verify')
+        if (!LevelData.canStoreQuality(newState)) {
             data.remove(position);
         }
 

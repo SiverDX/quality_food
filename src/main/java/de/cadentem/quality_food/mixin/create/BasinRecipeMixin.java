@@ -61,9 +61,13 @@ public abstract class BasinRecipeMixin {
 
     @Unique
     private static void quality_food$handle(final ItemStack result, final SimpleContainer container, final Recipe<?> recipe, final BasinBlockEntity basin) {
-        RecipeHolder<?> holder = RecipeMapping.RECIPES.get(recipe);
+        if (basin.getLevel() == null) {
+            return;
+        }
 
-        if (holder == null || basin.getLevel() == null) {
+        RecipeHolder<?> holder = RecipeMapping.get(recipe, basin.getLevel().getRecipeManager());
+
+        if (holder == null) {
             return;
         }
 

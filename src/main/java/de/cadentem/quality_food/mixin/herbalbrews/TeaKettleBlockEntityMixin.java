@@ -37,7 +37,8 @@ public abstract class TeaKettleBlockEntityMixin extends BlockEntity {
             ingredients.set(new ArrayList<>());
         }
 
-        ingredients.get().add(input);
+        // The input is shrunk afterward (a copy is needed since a single item would result in an empty stack without quality)
+        ingredients.get().add(input.copyWithCount(1));
     }
 
     @ModifyVariable(method = "craft", at = @At(value = "STORE"), name = "recipeOutput")

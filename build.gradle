@@ -19,6 +19,10 @@ repositories {
     maven { url = "https://jitpack.io" } // Mixin Squared
     maven { url = "https://www.cursemaven.com" } // CurseForge
     maven { url = "https://maven.createmod.net" } // Create
+    maven {
+        url = "https://api.modrinth.com/maven" // Modrinth (libraries which are not on CurseForge)
+        content { includeGroup "maven.modrinth" }
+    }
 }
 
 base {
@@ -35,16 +39,19 @@ runs {
     }
 
     client {
-        systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
     }
 
     server {
-        systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         programArgument '--nogui'
     }
 
+    // Runs all game tests of the mod and stops (exit code is non-zero if a required test fails)
+    // The tests (src/test) are only part of the mod for this run - they are not included in the jar
     gameTestServer {
-        systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        modSource project.sourceSets.test
     }
 
     data {
@@ -56,6 +63,8 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 configurations {
     runtimeClasspath.extendsFrom localRuntime
+    // The compatibility tests use the classes of the mods
+    testCompileOnly.extendsFrom compileOnly
 }
 
 dependencies {
@@ -66,8 +75,10 @@ dependencies {
 
 //    compileOnly fg.deobf("curse.maven:fastentitytransfer-828407:5202591") // 1.3.1
 
-    compileOnly "curse.maven:harvest-with-ease-602171:7401545" // 9.4.0
-    compileOnly "curse.maven:cobweb-968456:7355650" // 1.4.0
+    // https://www.curseforge.com/minecraft/mc-mods/harvest-with-ease/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=show
+    compileOnly "curse.maven:harvest-with-ease-602171:5968872" // 9.4.0
+    // https://www.curseforge.com/minecraft/mc-mods/cobweb/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=show
+    compileOnly "curse.maven:cobweb-968456:7186943" // 1.4.0
 
     // https://www.curseforge.com/minecraft/mc-mods/sophisticated-backpacks/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
     implementation "curse.maven:sophisticated-backpacks-422301:10219337" // 3.26.27.2292
@@ -131,7 +142,8 @@ dependencies {
 
     // https://www.curseforge.com/minecraft/mc-mods/visual-workbench/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=show
     compileOnly "curse.maven:visual-workbench-500273:8793655" // 21.1.2
-    compileOnly "curse.maven:puzzles-lib-495476:7140307" // 21.1.39
+    // https://www.curseforge.com/minecraft/mc-mods/puzzles-lib/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=show
+    compileOnly "curse.maven:puzzles-lib-495476:9331322" // 21.1.66
 
     // https://www.curseforge.com/minecraft/mc-mods/tooltip-overhaul/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
     compileOnly "curse.maven:tooltip-overhaul-1327508:10264988" // 2.2.0
@@ -141,7 +153,7 @@ dependencies {
 
     /* --- Compatibility (Farmer's Delight addons) --- */
     // https://www.curseforge.com/minecraft/mc-mods/farmers-delight/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
-    implementation "curse.maven:farmers-delight-398521:8765184" // 1.3.4
+    implementation "curse.maven:farmers-delight-398521:10755008" // 1.3.5
 
     // https://www.curseforge.com/minecraft/mc-mods/miners-delight-plus/files/all?page=1&pageSize=20&version=1.21.1&gameVersionTypeId=6&showAlphaFiles=hide
     compileOnly "curse.maven:miners-delight-plus-689630:8011049" // 1.4.5
@@ -173,6 +185,18 @@ dependencies {
 
     // https://www.curseforge.com/minecraft/mc-mods/minecolonies/files/all?page=1&pageSize=20&version=1.21.1&showAlphaFiles=show
     compileOnly "curse.maven:minecolonies-245506:10564905" // 1.1.1457
+
+    /* --- Game Test (only present in the 'runGameTestServer' run) --- */
+    testRuntimeOnly "curse.maven:display-delight-1144296:8242893" // 1.7.0
+
+    testRuntimeOnly "curse.maven:fastworkbench-288885:6751534" // 9.1.3
+    testRuntimeOnly "curse.maven:placebo-283644:9153039" // 9.9.4
+
+    testRuntimeOnly "curse.maven:visual-workbench-500273:8793655" // 21.1.2
+    testRuntimeOnly "curse.maven:puzzles-lib-495476:9331322" // 21.1.66
+
+    testRuntimeOnly "curse.maven:harvest-with-ease-602171:5968872" // 9.4.0
+    testRuntimeOnly "curse.maven:cobweb-968456:7186943" // 1.4.0
 
     /* --- Test --- */
     implementation "curse.maven:appleskin-248787:7517379" // 3.0.8

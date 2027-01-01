@@ -255,7 +255,7 @@ public class LevelData implements INBTSerializable<CompoundTag> {
      * Plants are not necessarily quality blocks themselves (e.g. wheat, since its item is the seed) <br>
      * Leaves can store quality as well (e.g. fruit leaves)
      */
-    private static boolean canStoreQuality(final BlockState state) {
+    public static boolean canStoreQuality(final BlockState state) {
         if (state.isAir()) {
             return false;
         }
